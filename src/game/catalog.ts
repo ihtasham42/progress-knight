@@ -23,11 +23,13 @@ const itemGroups = {
     "Misc": { color: "#b56576" },
 } satisfies Record<string, Category>;
 
+export const eyeRebirthRequirement = age(65, 55);
+
 const featureUnlocks = {
     "Shop": { requirement: coins(itemBaseData["Tent"].expense * 50), permanent: true },
     "Rebirth tab": { requirement: age(25) },
     "Rebirth note 1": { requirement: age(45) },
-    "Rebirth note 2": { requirement: age(65) },
+    "Rebirth note 2": { requirement: eyeRebirthRequirement },
     "Rebirth note 3": { requirement: age(200) },
     "Evil info": { requirement: evil(1) },
     "Time warping info": { requirement: levels(["Mage", 10]) },

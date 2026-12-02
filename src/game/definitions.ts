@@ -1,10 +1,13 @@
+export type AgeRequirement = { type: 'age'; value: number; firstLifeValue?: number };
+
 export type Requirement<Task extends string = string> =
     | { type: 'task'; levels: readonly (readonly [Task, number])[] }
-    | { type: 'age' | 'coins' | 'evil'; value: number };
+    | AgeRequirement
+    | { type: 'coins' | 'evil'; value: number };
 
 export const levels = <Task extends string>(...levels: readonly (readonly [Task, number])[]) =>
     ({ type: 'task', levels } as const);
-export const age = (value: number) => ({ type: 'age', value } as const);
+export const age = (value: number, firstLifeValue?: number): AgeRequirement => ({ type: 'age', value, firstLifeValue });
 export const coins = (value: number) => ({ type: 'coins', value } as const);
 export const evil = (value: number) => ({ type: 'evil', value } as const);
 

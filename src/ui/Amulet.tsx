@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Eye, FingerprintPattern, Flame, Gem, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { evilGain } from '../game/engine.ts';
+import { eyeRebirthRequirement } from '../game/catalog.ts';
+import { evilGain, requiredAge } from '../game/engine.ts';
 import type { GameState } from '../game/state.ts';
 
 interface AmuletProps {
@@ -32,6 +33,7 @@ function Milestone({ age, title, icon: Icon, children }: {
 
 export function Amulet({ state, onRebirth }: AmuletProps) {
     const { unlocked } = state;
+    const eyeAge = requiredAge(state, eyeRebirthRequirement);
     return (
         <ol className="max-w-3xl p-2 sm:p-4">
             <Milestone age={25} title="A strange amulet" icon={Gem}>
@@ -39,9 +41,10 @@ export function Amulet({ state, onRebirth }: AmuletProps) {
             </Milestone>
             {unlocked['Rebirth note 1'] && <Milestone age={45} title="The etching" icon={FingerprintPattern}>
                 <p>The amulet shivers in your pocket. As soon as you take it out, it stops moving. A strange etching has appeared in its centre.</p>
+                {!unlocked['Rebirth note 2'] && <p className="text-muted-foreground">The amulet will change again at age {eyeAge}.</p>}
             </Milestone>}
-            {unlocked['Rebirth note 2'] && <Milestone age={65} title="The eye opens" icon={Eye}>
-                <p>A living eye emerges from the amulet. With few years left to live, you consider touching it.</p>
+            {unlocked['Rebirth note 2'] && <Milestone age={eyeAge} title="The eye opens" icon={Eye}>
+                <p>A living eye emerges from the amulet. You can touch it to rebirth now or keep training for stronger bonuses.</p>
                 <p className="text-muted-foreground">
                     Rebirth resets your current levels and coins. Each task gains an XP multiplier of
                     <strong className="text-foreground"> 1 + its best level ÷ 10</strong>.

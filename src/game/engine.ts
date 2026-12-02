@@ -3,6 +3,7 @@ import {
     skillBaseData, skillIds, taskIds,
     type ItemId, type JobId, type RequirementId, type SkillId, type TaskId,
 } from './catalog.ts';
+import type { AgeRequirement } from './definitions.ts';
 import { globalMultiplier, happinessModifierDetails, incomeMultiplier, xpModifierDetails, xpMultiplier } from './modifiers.ts';
 import { bestLevelFor, DAYS_PER_YEAR, newGame, trainingFor, type GameState } from './state.ts';
 
@@ -38,6 +39,14 @@ export function timeWarpMultiplier(state: GameState) {
 
 export function ageInYears(days: number) {
     return Math.floor(days / DAYS_PER_YEAR);
+}
+
+export function requiredAge(state: GameState, rule: AgeRequirement) {
+    if (rule.firstLifeValue === undefined) return rule.value;
+    const { rebirths, evil, bestLevels } = state.legacy;
+    return rebirths.eye > 0 || rebirths.evil > 0 || evil > 0 || Object.keys(bestLevels).length > 0
+        ? rule.value
+        : rule.firstLifeValue;
 }
 
 export function xpRequired(state: GameState, id: TaskId) {
@@ -86,7 +95,7 @@ export function meetsRequirement(state: GameState, id: RequirementId) {
     if (!rule || state.unlocked[id]) return true;
     switch (rule.type) {
         case 'age':
-            return ageInYears(state.life.days) >= rule.value;
+            return ageInYears(state.life.days) >= requiredAge(state, rule);
         case 'evil':
             return state.legacy.evil >= rule.value;
         case 'coins':
