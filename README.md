@@ -18,6 +18,12 @@ Progress Knight can be played on the following sites:
 - [Armor Games](https://armorgames.com/progress-knight-game/19095)
 - [Crazy Games](https://www.crazygames.com/game/progress-knight)
 
+### How XP is calculated
+
+Open the **ⓘ** beside any job or skill to see its current XP per day and where it comes from. Every task starts at **10 XP per in-game day**. Multiply that by the task's rebirth bonus, your Happiness, and the skills or equipped items that affect that particular task. Evil also multiplies XP for Dark magic skills. The game rounds the final rate to the nearest whole XP.
+
+Your rebirth bonus is **1 + the task's best level ÷ 10**. The Happiness row already includes any factors listed beneath it, such as Meditation and your current housing. Time warping changes how quickly in-game days pass, so a job or skill can gain XP faster in real time while its XP per day stays the same.
+
 ### Local development
 
 Use Node.js 20.19+ on the 20.x line or Node.js 22.12 and newer.

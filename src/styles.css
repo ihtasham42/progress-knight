@@ -3,6 +3,12 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@property --age-days {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -29,6 +35,7 @@
 
 :root {
     color-scheme: light;
+    --progress-tween: 850ms ease-out;
     --background: #f3f3f3;
     --foreground: #1f1f1f;
     --card: #fff;
@@ -100,7 +107,6 @@
     }
 
     .task-progress-fill {
-        --progress-tween: 850ms ease-out;
         transform: scaleX(var(--fill-ratio));
         transition: transform var(--progress-tween);
     }
@@ -122,6 +128,29 @@
 
     .task-progress-label svg {
         filter: drop-shadow(0 1px 1px rgb(0 0 0 / 85%));
+    }
+
+    .age-counter {
+        display: none;
+    }
+
+    @supports (counter-reset: age round(down, 1.5, 1) day round(down, mod(5, 2), 1)) {
+        @media (prefers-reduced-motion: no-preference) {
+            .age-counter-value {
+                @apply sr-only;
+            }
+
+            .age-counter {
+                display: inline;
+                counter-reset: age round(down, calc(var(--age-days) / var(--days-per-year)), 1)
+                    day round(down, mod(var(--age-days), var(--days-per-year)), 1);
+                transition: --age-days var(--progress-tween);
+            }
+
+            .age-counter::after {
+                content: "Age " counter(age) " Day " counter(day);
+            }
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {

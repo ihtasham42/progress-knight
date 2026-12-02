@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronDown, Hourglass, Pause, Play } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { displayName } from '../game/catalog.ts';
 import { ageInYears, expense, happiness, income, lifespan, timeWarpMultiplier, xpRequired } from '../game/engine.ts';
 import { DAYS_PER_YEAR, trainingFor } from '../game/state.ts';
@@ -12,10 +13,21 @@ import { StatIcon } from './StatIcon.tsx';
 const financeLabel = 'text-xs text-muted-foreground';
 const financeValue = 'text-base lg:text-lg';
 
+function AgeCounter({ days }: { days: number }) {
+    const years = ageInYears(days);
+    const dayOfYear = Math.floor(days - years * DAYS_PER_YEAR);
+    return <>
+        <span className="age-counter-value">Age {years} Day {dayOfYear}</span>
+        <span aria-hidden="true" className="age-counter" style={{
+            '--age-days': days,
+            '--days-per-year': DAYS_PER_YEAR,
+        } as CSSProperties} />
+    </>;
+}
+
 export function Sidebar({ game }: { game: GameView }) {
     const { state, automation } = game;
     const { life, legacy, settings } = state;
-    const years = ageInYears(life.days);
     const lastDay = lifespan(state);
     const earned = income(state);
     const spent = expense(state);
@@ -34,7 +46,10 @@ export function Sidebar({ game }: { game: GameView }) {
             </div>}
             <div className="col-span-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-base lg:text-lg"><Hourglass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />Age {years} Day {Math.floor(life.days - years * DAYS_PER_YEAR)}</div>
+                    <div className="flex items-center gap-1.5 text-base lg:text-lg">
+                        <Hourglass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <AgeCounter key={game.lifeRevision} days={life.days} />
+                    </div>
                     <div className="text-sm text-muted-foreground">Lifespan: {ageInYears(lastDay)} years</div>
                 </div>
                 <Button variant="outline" id="pauseButton" onClick={game.togglePause} className="h-10 lg:h-9">

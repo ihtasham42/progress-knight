@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headerRowColors, itemCategories, itemIds, jobCategories, jobIds, requirements, skillCategories, skillIds } from '../src/game/catalog.ts';
-import { expense, happiness, income, tick, updateUnlocks, xpGain } from '../src/game/engine.ts';
+import { expense, happiness, income, tick, updateUnlocks, xpBreakdown, xpGain } from '../src/game/engine.ts';
 import { newGame } from '../src/game/state.ts';
 
 test('the catalog supplies one group, style, and unlock rule for each entry', () => {
@@ -38,4 +38,26 @@ test('category order drives promotion and saves continue to use stable IDs', () 
     const next = tick(updateUnlocks(state), { autoPromote: true });
     assert.equal(next.life.job, jobCategories['Common work'][1]);
     assert(next.unlocked.Farmer);
+});
+
+test('the XP breakdown reports only the applicable sources and matches earned XP', () => {
+    const state = newGame();
+    assert.deepEqual(xpBreakdown(state, 'Beggar'), {
+        base: 10, bestLevel: 0, rebirth: 1, happiness: 1, happinessSources: [], modifiers: [], total: 10,
+    });
+
+    state.legacy.bestLevels.Squire = 30;
+    state.legacy.evil = 3;
+    state.life.property = 'Tent';
+    state.life.items = ['Book', 'Steel longsword'];
+    state.life.training['Battle tactics'] = { level: 100, xp: 0 };
+
+    const squire = xpBreakdown(state, 'Squire');
+    assert.equal(squire.rebirth, 4);
+    assert.deepEqual(squire.happinessSources, [{ name: 'Tent', multiplier: 1.4 }]);
+    assert.deepEqual(squire.modifiers.map(({ name }) => name), ['Battle tactics', 'Steel longsword']);
+    assert.equal(squire.total, 224);
+    assert.deepEqual(xpBreakdown(state, 'Beggar').modifiers, []);
+    assert.deepEqual(xpBreakdown(state, 'Concentration').modifiers, [{ name: 'Book', multiplier: 1.5 }]);
+    assert(xpBreakdown(state, 'Dark influence').modifiers.some(({ name, multiplier }) => name === 'Evil' && multiplier === 3));
 });

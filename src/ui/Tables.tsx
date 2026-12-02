@@ -13,6 +13,7 @@ import { ProgressBar } from './ProgressBar.tsx';
 import { StatIcon } from './StatIcon.tsx';
 import { RequirementText, ValueCell } from './TaskValues.tsx';
 import { Coins, formatNumber } from './format.tsx';
+import { TaskXpDetails } from './TaskXpDetails.tsx';
 
 const columns = {
     level: 'Level',
@@ -50,7 +51,9 @@ function TaskRow({ id, game, showMax, showSkip }: {
                 <div className="flex items-center gap-1">
                     <ProgressBar label={name} level={level} progress={xp / required * 100} active={id === current}
                         id={id} onClick={() => job ? game.selectJob(id) : game.selectSkill(id)} />
-                    <EntryDetails id={id} className="size-10 md:hidden" />
+                    <EntryDetails id={id} className="size-10 text-muted-foreground md:size-8">
+                        <TaskXpDetails id={id} state={state} />
+                    </EntryDetails>
                 </div>
             </TableCell>
             <ValueCell label={columns.level}>{level}</ValueCell>

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Eye, Flame, Gem, Sparkles, type LucideIcon } from 'lucide-react';
+import { Eye, FingerprintPattern, Flame, Gem, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { evilGain } from '../game/engine.ts';
 import type { GameState } from '../game/state.ts';
@@ -37,7 +37,7 @@ export function Amulet({ state, onRebirth }: AmuletProps) {
             <Milestone age={25} title="A strange amulet" icon={Gem}>
                 <p>You find an amulet made of cheap-looking copper. It seems worthless, but you feel an odd urge to keep it.</p>
             </Milestone>
-            {unlocked['Rebirth note 1'] && <Milestone age={45} title="The etching" icon={Sparkles}>
+            {unlocked['Rebirth note 1'] && <Milestone age={45} title="The etching" icon={FingerprintPattern}>
                 <p>The amulet shivers in your pocket. As soon as you take it out, it stops moving. A strange etching has appeared in its centre.</p>
             </Milestone>}
             {unlocked['Rebirth note 2'] && <Milestone age={65} title="The eye opens" icon={Eye}>

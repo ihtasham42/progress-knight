@@ -1,5 +1,5 @@
 import {
-    isJob, isProperty, isTask, isTaskCategory, itemBaseData, itemIds, jobBaseData, jobIds, skillBaseData, skillIds, taskIds,
+    displayName, isJob, isProperty, isTask, isTaskCategory, itemBaseData, itemIds, jobBaseData, jobIds, skillBaseData, skillIds, taskIds,
     type ItemId, type JobId, type SkillId, type TaskId,
 } from './catalog.ts';
 import type { GlobalStat, Modifier, SkillDefinition } from './definitions.ts';
@@ -74,6 +74,21 @@ function product(state: GameState, active: readonly AppliedModifier[] = [], init
 
 export function xpMultiplier(state: GameState, task: TaskId, initial: number) {
     return product(state, xpModifiers.get(task), initial);
+}
+
+function describeModifiers(state: GameState, active: readonly AppliedModifier[] = []) {
+    return active.map(({ source }) => ({
+        name: source.kind === 'evil' ? 'Evil' : displayName(source.id),
+        multiplier: sourceMultiplier(state, source),
+    })).filter(({ multiplier }) => multiplier !== 1);
+}
+
+export function xpModifierDetails(state: GameState, task: TaskId) {
+    return describeModifiers(state, xpModifiers.get(task));
+}
+
+export function happinessModifierDetails(state: GameState) {
+    return describeModifiers(state, globalModifiers.get('happiness'));
 }
 
 export function incomeMultiplier(state: GameState, job: JobId, initial: number) {

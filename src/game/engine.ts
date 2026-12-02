@@ -3,7 +3,7 @@ import {
     skillBaseData, skillIds, taskIds,
     type ItemId, type JobId, type RequirementId, type SkillId, type TaskId,
 } from './catalog.ts';
-import { globalMultiplier, incomeMultiplier, xpMultiplier } from './modifiers.ts';
+import { globalMultiplier, happinessModifierDetails, incomeMultiplier, xpModifierDetails, xpMultiplier } from './modifiers.ts';
 import { bestLevelFor, DAYS_PER_YEAR, newGame, trainingFor, type GameState } from './state.ts';
 
 export { isItemActive, skillEffect } from './modifiers.ts';
@@ -11,6 +11,7 @@ export { isItemActive, skillEffect } from './modifiers.ts';
 export const TICK_MS = 50;
 const updatesPerSecond = 1000 / TICK_MS;
 const baseLifespan = 70 * DAYS_PER_YEAR;
+const baseXpPerDay = 10;
 const taskData = { ...jobBaseData, ...skillBaseData };
 
 interface TickOptions {
@@ -45,8 +46,24 @@ export function xpRequired(state: GameState, id: TaskId) {
 }
 
 export function xpGain(state: GameState, id: TaskId) {
-    const initial = (1 + bestLevelFor(state, id) / 10) * happiness(state);
-    return Math.round(10 * xpMultiplier(state, id, initial));
+    const initial = rebirthXpMultiplier(state, id) * happiness(state);
+    return Math.round(baseXpPerDay * xpMultiplier(state, id, initial));
+}
+
+function rebirthXpMultiplier(state: GameState, id: TaskId) {
+    return 1 + bestLevelFor(state, id) / 10;
+}
+
+export function xpBreakdown(state: GameState, id: TaskId) {
+    return {
+        base: baseXpPerDay,
+        bestLevel: bestLevelFor(state, id),
+        rebirth: rebirthXpMultiplier(state, id),
+        happiness: happiness(state),
+        happinessSources: happinessModifierDetails(state),
+        modifiers: xpModifierDetails(state, id),
+        total: xpGain(state, id),
+    };
 }
 
 export function income(state: GameState, id: JobId = state.life.job) {

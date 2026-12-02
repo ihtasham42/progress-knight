@@ -15,6 +15,7 @@ interface SessionSnapshot {
     state: GameState;
     automation: Automation;
     saveError: string | undefined;
+    lifeRevision: number;
 }
 
 const defaultAutomation: Automation = { autoPromote: false, autoLearn: false, skippedSkills: [] };
@@ -28,13 +29,15 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
         state: updateUnlocks(initial.state ?? newGame()),
         automation: defaultAutomation,
         saveError: initial.error && 'The browser save could not be loaded. ' + initial.error,
+        lifeRevision: 0,
     };
     let autoSkill: SkillId | undefined;
     let ticksToScan = ticksPerSecond;
 
     function publish(patch: Partial<SessionSnapshot>) {
         const next = { ...snapshot, ...patch };
-        if (next.state === snapshot.state && next.automation === snapshot.automation && next.saveError === snapshot.saveError) return;
+        if (next.state === snapshot.state && next.automation === snapshot.automation && next.saveError === snapshot.saveError &&
+            next.lifeRevision === snapshot.lifeRevision) return;
         snapshot = next;
         for (const listener of listeners) listener();
     }
@@ -90,7 +93,7 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
         clock.reset();
         autoSkill = undefined;
         ticksToScan = ticksPerSecond;
-        publish({ state, automation: defaultAutomation, saveError: undefined });
+        publish({ state, automation: defaultAutomation, saveError: undefined, lifeRevision: snapshot.lifeRevision + 1 });
     }
 
     return {
@@ -122,7 +125,11 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
             const { skippedSkills } = snapshot.automation;
             configure({ skippedSkills: skip ? [...skippedSkills, id] : skippedSkills.filter((item) => item !== id) });
         },
-        rebirth: (embraceEvil: boolean) => change((state) => rebirth(state, embraceEvil)),
+        rebirth(embraceEvil: boolean) {
+            clock.sync();
+            const state = rebirth(snapshot.state, embraceEvil);
+            if (state !== snapshot.state) publish({ state, lifeRevision: snapshot.lifeRevision + 1 });
+        },
         exportProgress() {
             clock.sync();
             return exportSave(snapshot.state);
