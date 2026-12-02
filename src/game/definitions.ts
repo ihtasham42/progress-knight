@@ -37,7 +37,13 @@ interface ContentDefinition {
     legacyId?: string;
 }
 
+export type JobIcon =
+    | 'hand-coins' | 'wheat' | 'fish' | 'pickaxe' | 'anvil' | 'store'
+    | 'shield' | 'sword' | 'swords' | 'shield-check' | 'shield-plus' | 'award' | 'sun' | 'crown'
+    | 'book-open' | 'flask-conical' | 'wand' | 'wand-sparkles' | 'orbit' | 'landmark';
+
 export interface JobDefinition extends ContentDefinition {
+    icon?: JobIcon;
     maxXp: number;
     income: number;
 }

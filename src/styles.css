@@ -22,6 +22,8 @@
     --color-progress-track: var(--progress-track);
     --color-progress-fill: var(--progress-fill);
     --color-progress-active: var(--progress-active);
+    --color-progress-selected-track: var(--progress-selected-track);
+    --color-progress-selected-edge: var(--progress-selected-edge);
     --color-income: var(--income);
     --color-net: var(--net);
     --color-happiness: var(--happiness);
@@ -44,7 +46,9 @@
     --ring: #436e8a;
     --progress-track: #0c65ad;
     --progress-fill: #2e94e7;
-    --progress-active: #ffa500;
+    --progress-active: #8b5c16;
+    --progress-selected-track: #59401b;
+    --progress-selected-edge: #e6b852;
     --income: #166534;
     --net: #0369a1;
     --happiness: #145daf;
@@ -67,6 +71,9 @@
     --income: #86efac;
     --net: #7dd3fc;
     --happiness: #93c5fd;
+    --progress-active: #976521;
+    --progress-selected-track: #483315;
+    --progress-selected-edge: #dfb35b;
 }
 
 @layer base {
