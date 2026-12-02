@@ -1,11 +1,63 @@
 body {
-    background-color: rgb(243, 243, 243);
+    margin: 0;
+    background: rgb(243, 243, 243);
+}
+
+.game-page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 0 16px 16px;
+}
+
+.game-page h1 {
+    display: inline-block;
+}
+
+.game-layout {
+    display: grid;
+    grid-template-columns: 300px 900px;
+    align-items: start;
+    gap: 16px;
+}
+
+.game-main {
+    min-width: 0;
+}
+
+.game-navigation {
+    display: flex;
+    min-height: 40px;
+}
+
+.game-navigation button:last-child {
+    margin-left: auto;
 }
 
 .w3-bar-item {
     width: 100px;
     height: 40px;
     text-align: center;
+}
+
+.section-panel {
+    margin-top: 16px;
+}
+
+.panel {
+    background: white;
+}
+
+.category-header {
+    color: white;
+}
+
+.category-name,
+.shop-effect {
+    width: 250px;
+}
+
+.shop-active {
+    width: 100px;
 }
 
 td {
@@ -18,30 +70,37 @@ td {
 
 .progress-text {
     position: absolute;
-    top: 0px;
-    bottom: 0px;
+    inset: 0;
     padding: 5px;
-    color: white
+    color: white;
+    text-align: left;
+    white-space: nowrap;
 }
 
 .progress-bar {
     position: relative;
-    background-color: rgb(12, 101, 173);
-    cursor: pointer;
     width: 200px;
+    height: 30px;
+    background-color: rgb(12, 101, 173);
+}
+
+.task-button {
+    display: block;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
 }
 
 .progress-fill {
+    display: block;
     height: 30px;
-    background-color: rgb(46, 148, 231)
+    background-color: rgb(46, 148, 231);
 }
 
-.hidden {
-    display: none !important;
-}
-
-.hiddenTask {
-    display: none !important;
+.quick-progress {
+    width: 230px;
+    margin-bottom: 2px;
 }
 
 .button {
@@ -54,46 +113,52 @@ td {
     width: 200px;
     height: 40px;
     padding: 8px;
+    font: inherit;
 }
 
-.item-button:hover {
+.item-button:not(:disabled):hover {
     cursor: pointer;
     background-color: rgb(192, 192, 192);
 }
 
-button:focus {
-    outline: none;
+.item-status {
+    width: 40px;
+    height: 40px;
+    padding: 7px;
+    border: 1px solid #ccc;
+    border-radius: 50%;
 }
 
-.scroll {
-    overflow-y: auto;
+.item-status span {
+    display: block;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
 }
 
 .tooltip {
     position: relative;
-    display: inline-block;
 }
-  
+
 .tooltip .tooltipText {
     visibility: hidden;
     width: 240px;
     background-color: black;
-    color: #fff;
+    color: white;
     text-align: center;
+    white-space: normal;
     border-radius: 6px;
     padding: 10px 0;
-
-    /* Position the tooltip */
     position: absolute;
     z-index: 1;
     top: -5px;
     left: 105%;
-
     opacity: 0;
     transition: opacity 0.5s;
 }
-  
-.tooltip:hover .tooltipText {
+
+.tooltip:hover .tooltipText,
+.tooltip:focus-visible .tooltipText {
     visibility: visible;
     opacity: 0.8;
 }
@@ -102,52 +167,47 @@ button:focus {
     margin-bottom: 16px;
 }
 
-.slidecontainer {
-    width: 100%;
+.muted { color: gray; }
+.life-stat, .death-title { font-size: large; }
+.death-title, .expense-label { color: red; }
+.net-label { color: rgb(9, 160, 230); }
+.income-label { color: green; }
+.happiness-label { color: rgb(15, 105, 207); }
+.evil-text { color: rgb(200, 0, 0); }
+
+.life-controls {
+    display: flex;
+    align-items: start;
+    gap: 8px;
 }
 
-.slider {
-    -webkit-appearance: none;
-    width: 50%;
-    height: 15px;
-    border-radius: 5px;
-    background: #d3d3d3;
-    outline: none;
-    opacity: 0.7;
-    -webkit-transition: .2s;
-    transition: opacity .2s;
+.life-controls label {
+    display: block;
 }
 
-.slider:hover {
-    opacity: 1;
+.balance-details {
+    padding-left: 20px;
 }
 
-.slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 25px;
-    height: 25px;
-    border-radius: 50%;
-    background: #4CAF50;
-    cursor: pointer;
+.amulet-note, .amulet-action {
+    margin: 8px 0;
 }
 
-.slider::-moz-range-thumb {
-    width: 25px;
-    height: 25px;
-    border-radius: 50%;
-    background: #4CAF50;
-    cursor: pointer;
+.amulet-story {
+    margin-bottom: 8px;
 }
 
-.inline {
-    display: inline-block;
+.save-input {
+    margin-top: 16px;
 }
 
-.panel {
-    background-color: white;
+.save-input input {
+    width: 300px;
+    height: 30px;
 }
 
-.small-margin  {
-    margin-bottom: 2px;
+.save-warning {
+    padding: 8px;
+    border: 1px solid currentColor;
+    width: fit-content;
 }

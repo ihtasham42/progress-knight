@@ -17,3 +17,22 @@ Progress Knight can be played on the following sites:
 - [Github Pages](https://ihtasham42.github.io/progress-knight/)  
 - [Armor Games](https://armorgames.com/progress-knight-game/19095)
 - [Crazy Games](https://www.crazygames.com/game/progress-knight)
+
+### Local development
+
+Use Node.js 20.19+ on the 20.x line or Node.js 22.12 and newer.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+Vite writes the production site to `dist/`. Serve that directory as a static site. To check the production build locally, run `npm run preview`.
+
+### Existing saves
+
+On the same browser origin, Progress Knight reads the original `gameDataSave` entry and writes the upgraded save to `progressKnight.save`. The original entry is retained. On another origin, use **Settings → Export** in the original game and **Settings → Import** in the new game. The new game can import either format.
+
+The versioned save contains player progress, equipped item and task IDs, and completed unlocks. Job and item definitions, descriptions, and unlock rules live in the game catalog.
