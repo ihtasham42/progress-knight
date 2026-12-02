@@ -7,6 +7,7 @@ import { DAYS_PER_YEAR, trainingFor } from '../game/state.ts';
 import type { GameView } from '../game/useGame.ts';
 import { Coins } from './format.tsx';
 import { ProgressBar } from './ProgressBar.tsx';
+import { StatIcon } from './StatIcon.tsx';
 
 export function Sidebar({ game }: { game: GameView }) {
     const { state, automation } = game;
@@ -64,15 +65,15 @@ export function Sidebar({ game }: { game: GameView }) {
                     </div>;
                 })}
             <div>
-                <div className="text-base lg:text-lg"><span className="text-happiness">Happiness: </span>{happiness(state).toFixed(1)}</div>
+                <div className="flex items-center gap-1.5 text-base lg:text-lg"><StatIcon stat="happiness" /><span><span className="text-happiness">Happiness: </span>{happiness(state).toFixed(1)}</span></div>
                 <div className="hidden text-sm text-muted-foreground lg:block">Affects all xp gain</div>
             </div>
             {state.unlocked['Evil info'] && <div>
-                <div className="text-base lg:text-lg"><span className="text-destructive">Evil: </span>{legacy.evil.toFixed(1)}</div>
+                <div className="flex items-center gap-1.5 text-base lg:text-lg"><StatIcon stat="evil" /><span><span className="text-destructive">Evil: </span>{legacy.evil.toFixed(1)}</span></div>
                 <div className="hidden text-sm text-muted-foreground lg:block">Affects dark magic xp gain</div>
             </div>}
             {state.unlocked['Time warping info'] && <div>
-                <div className="text-base lg:text-lg">Time warping: x{timeWarpMultiplier(state).toFixed(2)}</div>
+                <div className="flex items-center gap-1.5 text-base lg:text-lg"><StatIcon stat="timeWarp" /><span>Time warping: ×{timeWarpMultiplier(state).toFixed(2)}</span></div>
                 <div className="hidden text-sm text-muted-foreground lg:block">Affects game speed</div>
                 <Button variant="outline" className="mt-2" onClick={game.toggleWarp}>
                     {settings.timeWarp ? 'Disable warp' : 'Enable warp'}

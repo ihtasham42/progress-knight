@@ -24,7 +24,7 @@ export function RequirementText({ id, state }: { id: RequirementId; state: GameS
 }
 
 export function ValueCell({ label, children }: { label: string; children: ReactNode }) {
-    return <TableCell role="cell" className="task-value">
+    return <TableCell role="cell" className="task-value whitespace-normal">
         <span className="block text-xs text-muted-foreground md:hidden">{label}</span>
         {children}
     </TableCell>;

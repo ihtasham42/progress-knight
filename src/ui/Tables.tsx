@@ -3,11 +3,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import {
     displayName, hasRequirement, headerRowColors, isJob, jobCategories, skillBaseData, type TaskId,
 } from '../game/catalog.ts';
+import type { SkillDefinition } from '../game/definitions.ts';
 import { income, skillEffect, xpGain, xpRequired } from '../game/engine.ts';
 import { bestLevelFor, trainingFor } from '../game/state.ts';
 import type { GameView } from '../game/useGame.ts';
 import { EntryDetails } from './EntryDetails.tsx';
 import { ProgressBar } from './ProgressBar.tsx';
+import { StatIcon } from './StatIcon.tsx';
 import { RequirementText, ValueCell } from './TaskValues.tsx';
 import { Coins, formatNumber } from './format.tsx';
 
@@ -20,6 +22,14 @@ const columns = {
     best: 'Best level',
     skip: 'Skip auto-learn',
 };
+
+function SkillEffect({ id, game }: { id: keyof typeof skillBaseData; game: GameView }) {
+    const skill: SkillDefinition = skillBaseData[id];
+    return <span className="inline-flex items-center gap-1.5">
+        <StatIcon stat={skill.modifiers[0]?.stat} />
+        <span>×{skillEffect(game.state, id).toFixed(2)} {skill.description}</span>
+    </span>;
+}
 
 function TaskRow({ id, game, showMax, showSkip }: {
     id: TaskId;
@@ -44,8 +54,7 @@ function TaskRow({ id, game, showMax, showSkip }: {
             </TableCell>
             <ValueCell label={columns.level}>{level}</ValueCell>
             <ValueCell label={job ? columns.income : columns.effect}>
-                {job ? <Coins value={income(state, id)} /> :
-                    'x' + skillEffect(state, id).toFixed(2) + ' ' + skillBaseData[id].description}
+                {job ? <Coins value={income(state, id)} /> : <SkillEffect id={id} game={game} />}
             </ValueCell>
             <ValueCell label={columns.xp}>{formatNumber(xpGain(state, id))}</ValueCell>
             <ValueCell label={columns.remaining}>{formatNumber(Math.round(required - xp))}</ValueCell>
@@ -64,36 +73,39 @@ export function TaskTable({ game, categories }: { game: GameView; categories: Re
     const showMax = state.legacy.rebirths.eye > 0;
     const showSkip = !jobs && automation.autoLearn;
     const headings = [
-        jobs ? 'Job' : 'Skill', columns.level, jobs ? columns.income : columns.effect,
+        columns.level, jobs ? columns.income : columns.effect,
         columns.xp, columns.remaining, ...(showMax ? [columns.best] : []), ...(showSkip ? [columns.skip] : []),
     ];
+    const columnCount = headings.length + 1;
     return (
-        <Table role="table" className="task-table tabular-nums" aria-label={jobs ? 'Jobs' : 'Skills'}>
-            <TableHeader role="rowgroup" className="hidden md:table-header-group">
-                <TableRow role="row">
-                    {headings.map((heading) => <TableHead key={heading} role="columnheader" scope="col"
-                        className="font-semibold text-muted-foreground">{heading}</TableHead>)}
-                </TableRow>
-            </TableHeader>
+        <div className="space-y-4">
             {Object.entries(categories).map(([category, ids]) => {
                 if (hasRequirement(category) && !state.unlocked[category]) return null;
                 const nextLocked = ids.find((id) => !state.unlocked[id]);
-                return <TableBody key={category} role="rowgroup" className="task-group">
-                    <TableRow role="row" className="task-group-heading"
-                        style={{ backgroundColor: `color-mix(in srgb, ${headerRowColors[category]} 76%, black)` }}>
-                        <TableHead colSpan={headings.length} scope="rowgroup" role="rowheader" className="font-semibold text-white">
-                            {category}
-                        </TableHead>
-                    </TableRow>
-                    {ids.filter((id) => state.unlocked[id]).map((id) =>
-                        <TaskRow key={id} {...{ id, game, showMax, showSkip }} />)}
-                    {nextLocked && <TableRow role="row" className="task-requirement">
-                        <TableCell role="cell" colSpan={headings.length} className="whitespace-normal text-muted-foreground">
-                            <RequirementText id={nextLocked} state={state} />
-                        </TableCell>
-                    </TableRow>}
-                </TableBody>;
+                return <Table key={category} role="table" className="task-table tabular-nums md:table-fixed" aria-label={category}>
+                    <TableHeader role="rowgroup" className="task-group">
+                        <TableRow role="row" className="task-group-heading"
+                            style={{ backgroundColor: `color-mix(in srgb, ${headerRowColors[category]} 76%, black)` }}>
+                            <TableHead scope="col" role="columnheader" className="font-semibold text-white md:w-48">
+                                {category}
+                            </TableHead>
+                            {headings.map((heading) => <TableHead key={heading} scope="col" role="columnheader"
+                                className="font-semibold whitespace-normal text-white">
+                                {heading}
+                            </TableHead>)}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody role="rowgroup" className="task-group">
+                        {ids.filter((id) => state.unlocked[id]).map((id) =>
+                            <TaskRow key={id} {...{ id, game, showMax, showSkip }} />)}
+                        {nextLocked && <TableRow role="row" className="task-requirement">
+                            <TableCell role="cell" colSpan={columnCount} className="whitespace-normal text-muted-foreground">
+                                <RequirementText id={nextLocked} state={state} />
+                            </TableCell>
+                        </TableRow>}
+                    </TableBody>
+                </Table>;
             })}
-        </Table>
+        </div>
     );
 }

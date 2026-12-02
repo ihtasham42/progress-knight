@@ -85,20 +85,30 @@
 }
 
 @layer components {
+    .task-progress-fill {
+        transform: scaleX(var(--fill-ratio));
+    }
+
+    @starting-style {
+        .task-progress-fill {
+            transform: scaleX(0);
+        }
+    }
+
     @media (width < 48rem) {
         .task-table, .task-group, .task-group-heading, .task-requirement {
             display: block;
-        }
-
-        .task-group + .task-group {
-            margin-top: 0.75rem;
         }
 
         .task-group-heading {
             border-radius: 0.25rem;
         }
 
-        .task-group-heading > th, .task-requirement > td {
+        .task-group-heading > th:not(:first-child) {
+            display: none;
+        }
+
+        .task-group-heading > th:first-child, .task-requirement > td {
             display: block;
             height: auto;
             padding: 0.5rem;

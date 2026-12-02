@@ -2,9 +2,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useId, type ReactNode } from 'react';
 import { displayName, isProperty, itemBaseData, itemCategories, propertyIds, type ItemId, type MiscId } from '../game/catalog.ts';
+import type { ItemDefinition } from '../game/definitions.ts';
 import { isItemActive, itemExpense } from '../game/engine.ts';
 import type { GameView } from '../game/useGame.ts';
 import { EntryDetails } from './EntryDetails.tsx';
+import { StatIcon } from './StatIcon.tsx';
 import { RequirementText } from './TaskValues.tsx';
 import { Coins } from './format.tsx';
 
@@ -27,13 +29,15 @@ function ShopEntry({ id, game, control }: {
     const active = isItemActive(state, id);
     const cost = itemExpense(state, id);
     const disabled = !active && state.life.coins < cost;
-    const { description, effect } = itemBaseData[id];
+    const { description, effect, modifiers }: ItemDefinition = itemBaseData[id];
 
     return <div className="flex min-w-0 items-center gap-3 p-2 sm:px-3">
         {control(inputId, disabled, active)}
         <label htmlFor={inputId} className="flex min-w-0 flex-1 items-center gap-x-5 gap-y-1 max-sm:flex-wrap">
             <span className="basis-43 font-medium break-words">{displayName(id)}</span>
-            <span className="grow text-sm text-muted-foreground">×{effect.toFixed(1)} {description}</span>
+            <span className="inline-flex grow items-center gap-1.5 text-sm text-muted-foreground">
+                <StatIcon stat={modifiers[0]?.stat} /><span>×{effect.toFixed(1)} {description}</span>
+            </span>
             <span className="whitespace-nowrap text-sm tabular-nums">
                 <Coins value={cost} /><span className="text-muted-foreground"> / day</span>
             </span>

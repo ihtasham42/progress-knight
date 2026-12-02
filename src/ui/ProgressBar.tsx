@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from 'cn';
+import type { CSSProperties } from 'react';
 import { descriptionFor, type TaskId } from '../game/catalog.ts';
 
 interface ProgressBarProps {
@@ -14,11 +15,12 @@ interface ProgressBarProps {
 
 export function ProgressBar({ id, label, level, progress, active, onClick }: ProgressBarProps) {
     const percent = Math.max(0, Math.min(100, progress));
+    const fillStyle = { '--fill-ratio': percent / 100 } as CSSProperties;
     const fill = <>
         <span key={id + ':' + level} data-slot="progress-fill" aria-hidden="true"
-            className={cn('absolute inset-0 origin-left transition-transform duration-450 ease-linear motion-reduce:transition-none',
+            className={cn('task-progress-fill absolute inset-0 origin-left transition-transform duration-[240ms] ease-out motion-reduce:transition-none',
                 active ? 'bg-progress-active' : 'bg-progress-fill')}
-            style={{ transform: 'scaleX(' + percent / 100 + ')' }} />
+            style={fillStyle} />
         <span className="relative z-1 truncate px-2 text-shadow-[0_1px_2px_#000]">{label}</span>
     </>;
     if (!onClick) return <div role="progressbar" aria-label={label} aria-valuenow={Math.round(percent)}

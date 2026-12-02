@@ -17,7 +17,7 @@ export function createClock(advance: (ticks: number) => void, now = () => perfor
 }
 
 const autosaveMs = 3000;
-const foregroundRefreshMs = 500;
+const refreshMs = 1000;
 
 export function startBrowserClock(clock: ReturnType<typeof createClock>, save: () => void, now: () => number) {
     let timer: number | undefined;
@@ -37,7 +37,7 @@ export function startBrowserClock(clock: ReturnType<typeof createClock>, save: (
         timer = window.setTimeout(() => {
             wake();
             schedule();
-        }, document.hidden ? 1000 : foregroundRefreshMs);
+        }, refreshMs);
     }
 
     function onVisibilityChange() {
