@@ -77,6 +77,7 @@ function TaskRow({ id, game, showMax, showSkip }: {
 export function TaskTable({ game, categories }: { game: GameView; categories: Record<string, readonly TaskId[]> }) {
     const { state, automation } = game;
     const jobs = categories === jobCategories;
+    const nameWidth = jobs ? 'md:w-52 xl:w-60' : 'md:w-42 xl:w-48';
     const showMax = state.legacy.rebirths.eye > 0;
     const showSkip = !jobs && automation.autoLearn;
     const columnsAfterName: CategoryColumn[] = [
@@ -92,7 +93,7 @@ export function TaskTable({ game, categories }: { game: GameView; categories: Re
             {Object.entries(categories).map(([category, ids]) => {
                 if (hasRequirement(category) && !state.unlocked[category]) return null;
                 const nextLocked = ids.find((id) => !state.unlocked[id]);
-                const headings = [{ label: category, widthClass: 'md:w-42 xl:w-48' }, ...columnsAfterName];
+                const headings = [{ label: category, widthClass: nameWidth }, ...columnsAfterName];
                 return <CategoryTable key={category} category={category} columns={headings}>
                     {ids.filter((id) => state.unlocked[id]).map((id) =>
                         <TaskRow key={id} {...{ id, game, showMax, showSkip }} />)}
