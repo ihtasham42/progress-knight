@@ -77,23 +77,22 @@ function TaskRow({ id, game, showMax, showSkip }: {
 export function TaskTable({ game, categories }: { game: GameView; categories: Record<string, readonly TaskId[]> }) {
     const { state, automation } = game;
     const jobs = categories === jobCategories;
-    const nameWidth = jobs ? 'md:w-52 xl:w-60' : 'md:w-42 xl:w-48';
     const showMax = state.legacy.rebirths.eye > 0;
     const showSkip = !jobs && automation.autoLearn;
     const columnsAfterName: CategoryColumn[] = [
-        { label: columns.level, widthClass: 'md:w-14' },
+        { label: columns.level, widthClass: showSkip ? 'md:w-12 xl:w-14' : 'md:w-14' },
         { label: jobs ? columns.income : columns.effect },
         { label: columns.xp, widthClass: 'md:w-24' },
-        { label: columns.remaining, widthClass: 'md:w-23 xl:w-27' },
-        ...(showMax ? [{ label: columns.best, widthClass: 'md:w-16' }] : []),
-        ...(showSkip ? [{ label: columns.skip, widthClass: 'md:w-17' }] : []),
+        { label: columns.remaining, widthClass: showSkip ? 'md:w-18 xl:w-27' : 'md:w-23 xl:w-27' },
+        ...(showMax ? [{ label: columns.best, widthClass: showSkip ? 'md:w-13 xl:w-16' : 'md:w-16' }] : []),
+        ...(showSkip ? [{ label: columns.skip, widthClass: 'md:w-12 xl:w-17' }] : []),
     ];
     return (
         <div className="space-y-4">
             {Object.entries(categories).map(([category, ids]) => {
                 if (hasRequirement(category) && !state.unlocked[category]) return null;
                 const nextLocked = ids.find((id) => !state.unlocked[id]);
-                const headings = [{ label: category, widthClass: nameWidth }, ...columnsAfterName];
+                const headings = [{ label: category, widthClass: 'md:w-52 xl:w-60' }, ...columnsAfterName];
                 return <CategoryTable key={category} category={category} columns={headings}>
                     {ids.filter((id) => state.unlocked[id]).map((id) =>
                         <TaskRow key={id} {...{ id, game, showMax, showSkip }} />)}
