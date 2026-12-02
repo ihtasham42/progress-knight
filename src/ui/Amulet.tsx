@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui/button';
+import { Eye, Flame, Gem, Sparkles, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { evilGain } from '../game/engine.ts';
 import type { GameState } from '../game/state.ts';
 
@@ -7,49 +9,55 @@ interface AmuletProps {
     onRebirth: (embraceEvil: boolean) => void;
 }
 
+function Milestone({ age, title, icon: Icon, children }: {
+    age: number;
+    title: string;
+    icon: LucideIcon;
+    children: ReactNode;
+}) {
+    return <li className="relative grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 pb-6 last:pb-0 [&:last-child>span:first-child]:hidden sm:gap-4">
+        <span className="absolute top-8 bottom-0 left-4 w-px bg-border" />
+        <span className="relative grid size-8 place-items-center rounded-full border bg-card text-amber-700 dark:text-amber-300">
+            <Icon className="size-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+            <div className="mb-1 flex flex-wrap items-baseline gap-x-3">
+                <h2 className="font-semibold">{title}</h2>
+                <span className="text-xs text-muted-foreground">Age {age}</span>
+            </div>
+            <div className="space-y-3 text-sm leading-relaxed">{children}</div>
+        </div>
+    </li>;
+}
+
 export function Amulet({ state, onRebirth }: AmuletProps) {
     const { unlocked } = state;
     return (
-        <ul className="list-disc space-y-4 px-6 py-2 text-sm leading-relaxed">
-            <li>
-                You stumble across a strange looking amulet on your 25th birthday. It does not look like
-                it has any worth on the market given that it's made from cheap-looking copper. However, you
-                feel a weird urge to keep the amulet, so you slip it into your pocket for safekeeping.
-            </li>
-            <li hidden={!unlocked['Rebirth note 1']}>
-                On your 45th birthday, you feel the amulet shiver uncontrollably in your pocket. You take it
-                out and the constant shivering suddenly stops. More to your bizarre surprise, you notice
-                a strange etching on the centre of the amulet.
-            </li>
-            <li hidden={!unlocked['Rebirth note 2']}>
-                <div className="mb-2">
-                    On your 65th birthday, you once again encounter the strange, unexplained shivering from your
-                    amulet. But this time, a living eyeball emerges from the centre. Although terribly frightened,
-                    you realise you do not have many years to live left anyway so you consider touching the eye
-                    to see what happens.
-                </div>
-                <i className="text-muted-foreground">
-                    By touching the eyeball, you will be reborn and have to restart life again, losing all your levels and coins.
-                    However, you will gain <b>xp multipliers</b> for your jobs and skills equivalent to: <b>1 + the max level of the skill or job / 10.</b>
-                    This means you will learn everything again much more quickly than you did in your previous life. <span className="text-destructive">
-                    Something tells you that the amulet might transform even further after living for <b>2 whole centuries</b>...</span>
-                </i>
-                <br />
-                <Button variant="outline" className="mt-2" onClick={() => onRebirth(false)}>Touch the eye</Button>
-            </li>
-            <li hidden={!unlocked['Rebirth note 3']}>
-                <div className="mb-2">
-                    Your gut instinct was right. The moment you hit the grand age of 200, you hear an ominous hum coming from the amulet.
-                    A mouth emerges from its surface and begins to cackle, and proceeds to say: "So you've made it this far... Are you ready to embrace evil?"
-                </div>
-                <i className="text-destructive">
-                    If you decide to embrace evil, all of your levels, coins and even max levels will be reset.
-                    You will be reborn as a fresh slate. However, you will unlock a new line of skills and gain{' '}
-                    <b>{evilGain(state).toFixed(1)} evil</b>, which will heavily impact your future lives.
-                </i>
-                <br />
-                <Button variant="outline" className="mt-2" onClick={() => onRebirth(true)}>Embrace evil</Button>
-            </li>
-        </ul>
+        <ol className="max-w-3xl p-2 sm:p-4">
+            <Milestone age={25} title="A strange amulet" icon={Gem}>
+                <p>You find an amulet made of cheap-looking copper. It seems worthless, but you feel an odd urge to keep it.</p>
+            </Milestone>
+            {unlocked['Rebirth note 1'] && <Milestone age={45} title="The etching" icon={Sparkles}>
+                <p>The amulet shivers in your pocket. As soon as you take it out, it stops moving. A strange etching has appeared in its centre.</p>
+            </Milestone>}
+            {unlocked['Rebirth note 2'] && <Milestone age={65} title="The eye opens" icon={Eye}>
+                <p>A living eye emerges from the amulet. With few years left to live, you consider touching it.</p>
+                <p className="text-muted-foreground">
+                    Rebirth resets your current levels and coins. Each task gains an XP multiplier of
+                    <strong className="text-foreground"> 1 + its best level ÷ 10</strong>.
+                    The amulet may change again if you live for two centuries.
+                </p>
+                <Button variant="outline" onClick={() => onRebirth(false)}>Touch the eye</Button>
+            </Milestone>}
+            {unlocked['Rebirth note 3'] && <Milestone age={200} title="The amulet speaks" icon={Flame}>
+                <p>The amulet begins to hum. A mouth appears and asks whether you are ready to embrace evil.</p>
+                <p className="border-l-2 border-destructive/50 pl-3 text-muted-foreground">
+                    Rebirth resets your current levels, best levels, and coins. You unlock dark magic skills and gain
+                    <strong className="text-foreground"> {evilGain(state).toFixed(1)} evil</strong>.
+                </p>
+                <Button variant="outline" className="text-destructive hover:text-destructive"
+                    onClick={() => onRebirth(true)}>Embrace evil</Button>
+            </Milestone>}
+        </ol>
     );
 }
