@@ -1,31 +1,75 @@
 import { TICK_MS } from './engine.js';
 
-export function startClock(tick, updateAutoSkill) {
-    function fallback() {
-        const tickId = setInterval(tick, TICK_MS);
-        const skillId = setInterval(updateAutoSkill, 1000);
-        return () => {
-            clearInterval(tickId);
-            clearInterval(skillId);
-        };
+export function createClock(advance, now = () => performance.now()) {
+    let lastTick = now();
+
+    return {
+        sync() {
+            const ticks = Math.floor((now() - lastTick) / TICK_MS);
+            if (ticks < 1) return;
+            lastTick += ticks * TICK_MS;
+            advance(ticks);
+        },
+        reset() {
+            lastTick = now();
+        },
+    };
+}
+
+const autosaveMs = 3000;
+
+export function startBrowserClock(clock, save, now) {
+    let timer;
+    let nextSave = now() + autosaveMs;
+    let suspended = false;
+    clock.reset();
+
+    function wake(saveNow = false) {
+        clock.sync();
+        if (saveNow || now() >= nextSave) {
+            save();
+            nextSave = now() + autosaveMs;
+        }
     }
 
-    if (typeof Worker === 'undefined') return fallback();
-    let worker;
-    try {
-        worker = new Worker(new URL('./clock.worker.js', import.meta.url), { type: 'module' });
-    } catch {
-        return fallback();
+    function schedule() {
+        timer = setTimeout(() => {
+            wake();
+            schedule();
+        }, document.hidden ? 1000 : TICK_MS);
     }
 
-    let stop = () => worker.terminate();
-    worker.onmessage = ({ data }) => {
-        if (data === 'tick') tick();
-        if (data === 'autoSkill') updateAutoSkill();
+    function onVisibilityChange() {
+        if (suspended) return;
+        clearTimeout(timer);
+        wake(true);
+        schedule();
+    }
+
+    function onPageHide() {
+        suspended = true;
+        clearTimeout(timer);
+        wake(true);
+    }
+
+    function onPageShow() {
+        // A restored page resumes from its saved session time.
+        if (!suspended) return;
+        suspended = false;
+        clock.reset();
+        nextSave = now() + autosaveMs;
+        schedule();
+    }
+
+    schedule();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('pagehide', onPageHide);
+        window.removeEventListener('pageshow', onPageShow);
     };
-    worker.onerror = () => {
-        worker.terminate();
-        stop = fallback();
-    };
-    return () => stop();
 }

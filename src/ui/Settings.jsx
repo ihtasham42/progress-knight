@@ -46,8 +46,7 @@ export function Settings({ game, toggleTheme, onReturnToJobs }) {
                 <h2>Hard reset game</h2>
                 <button className="w3-button button w3-red" onClick={() => {
                     if (window.confirm('Permanently reset your Progress Knight save in this browser?')) {
-                        game.reset();
-                        onReturnToJobs();
+                        if (game.reset()) onReturnToJobs();
                     }
                 }}>Reset</button>
             </li>

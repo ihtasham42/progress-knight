@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { itemBaseData, jobBaseData, requirements, skillBaseData } from '../src/game/catalog.js';
 import { newGame, nextAutoSkill, rebirth, tick, updateUnlocks } from '../src/game/engine.js';
 import {
-    exportSave, importSave, LEGACY_KEY, migrateSave, readStoredSave, SAVE_KEY, writeStoredSave,
+    deserializeSave, exportSave, importSave, migrateSave, serializeSave,
 } from '../src/game/save.js';
+import { LEGACY_KEY, openSave, SAVE_KEY } from '../src/game/storage.js';
 
 function originalSave() {
     const state = newGame();
@@ -80,15 +81,20 @@ test('autosave migration keeps the original separate and gives versioned progres
     const original = JSON.stringify(originalSave());
     const data = new Map([[LEGACY_KEY, original]]);
     const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
-    const loaded = readStoredSave(storage);
-    assert(loaded.migrated);
-    const advanced = { ...loaded.state, coins: 200000 };
-    writeStoredSave(storage, advanced);
+    const session = openSave(storage);
+    assert.equal(session.initial.source, 'legacy');
+    const advanced = { ...session.initial.state, coins: 200000 };
+    session.autosave(advanced);
     assert.equal(data.get(LEGACY_KEY), original);
-    assert.deepEqual(readStoredSave(storage).state, advanced);
+    assert.deepEqual(openSave(storage).initial.state, advanced);
+
     data.set(SAVE_KEY, '{"version":99}');
-    assert.match(readStoredSave(storage).error, /unsupported/);
+    const recovery = openSave(storage);
+    assert.match(recovery.initial.error, /unsupported/);
+    assert.equal(recovery.autosave(advanced), false);
     assert.equal(data.get(SAVE_KEY), '{"version":99}');
+    recovery.replace(advanced);
+    assert.deepEqual(deserializeSave(data.get(SAVE_KEY)), advanced);
     assert.throws(() => importSave(btoa('{}')), /Invalid save/);
 });
 
@@ -136,4 +142,27 @@ test('both rebirths preserve their intended unlocks and rewards', () => {
     assert.equal(second.rebirthTwoCount, 1);
     assert(Object.values(second.tasks).every((task) => task.maxLevel === 0));
     assert(second.unlocked['Dark magic']);
+});
+
+test('unchanged saves are skipped and another tab’s progress is preserved', () => {
+    const state = newGame();
+    const data = new Map([[SAVE_KEY, serializeSave(state)]]);
+    let writes = 0;
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem(key, value) {
+            writes += 1;
+            data.set(key, value);
+        },
+    };
+    const session = openSave(storage);
+    session.autosave(session.initial.state);
+    session.autosave({ ...session.initial.state });
+    assert.equal(writes, 0);
+
+    const otherTab = serializeSave({ ...state, coins: 20 });
+    data.set(SAVE_KEY, otherTab);
+    assert.throws(() => session.autosave({ ...state, coins: 50 }), /another tab/);
+    assert.throws(() => session.replace(state), /another tab/);
+    assert.equal(data.get(SAVE_KEY), otherTab);
 });

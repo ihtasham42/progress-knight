@@ -2,11 +2,10 @@ import { itemCategories, jobBaseData, requirements, skillBaseData, taskIds } fro
 import { newGame } from './engine.js';
 
 export const SAVE_VERSION = 1;
-export const SAVE_KEY = 'progressKnight.save';
-export const LEGACY_KEY = 'gameDataSave';
 
-const legacyNames = new Map([['Divine wizard', 'Master wizard']]);
-const previousIds = new Map(Array.from(legacyNames, ([oldId, id]) => [id, oldId]));
+const renamedJob = { from: 'Divine wizard', to: 'Master wizard' };
+const jobIds = Object.keys(jobBaseData);
+const skillIds = Object.keys(skillBaseData);
 
 function record(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -26,58 +25,90 @@ function boolean(value, field) {
     return value;
 }
 
-function selection(value, ids, field, legacy) {
-    const name = legacy && record(value) ? value.name : value;
-    const id = legacy ? legacyNames.get(name) ?? name : name;
+function selection(id, ids, field) {
     if (!ids.includes(id)) invalid(field);
     return id;
 }
 
+function legacyId(entity) {
+    const id = record(entity) ? entity.name : entity;
+    return id === renamedJob.from ? renamedJob.to : id;
+}
+
+function legacyEntry(entries, id) {
+    if (Object.hasOwn(entries, id)) return entries[id];
+    if (id === renamedJob.to) return entries[renamedJob.from];
+}
+
+function upgradeLegacy(raw) {
+    if (!record(raw.taskData) || !record(raw.requirements)) invalid('progress');
+
+    const tasks = {};
+    for (const id of taskIds) {
+        const task = legacyEntry(raw.taskData, id);
+        if (task !== undefined) {
+            if (!record(task)) invalid(id);
+            tasks[id] = { level: task.level, maxLevel: task.maxLevel ?? 0, xp: task.xp };
+        }
+    }
+    const unlocked = {};
+    for (const [id, rule] of Object.entries(requirements)) {
+        const old = legacyEntry(raw.requirements, id);
+        if (old?.type === rule.type && old.completed === true) unlocked[id] = true;
+    }
+
+    return {
+        version: SAVE_VERSION,
+        coins: raw.coins,
+        days: raw.days,
+        evil: raw.evil ?? 0,
+        rebirthOneCount: raw.rebirthOneCount ?? 0,
+        rebirthTwoCount: raw.rebirthTwoCount ?? 0,
+        paused: raw.paused ?? false,
+        timeWarpingEnabled: raw.timeWarpingEnabled ?? true,
+        currentJob: legacyId(raw.currentJob),
+        currentSkill: legacyId(raw.currentSkill),
+        currentProperty: legacyId(raw.currentProperty),
+        currentMisc: Array.isArray(raw.currentMisc) ? raw.currentMisc.map(legacyId) : raw.currentMisc,
+        tasks,
+        unlocked,
+    };
+}
+
 export function migrateSave(raw) {
     if (!record(raw)) invalid('save');
-    const legacy = !Object.hasOwn(raw, 'version');
-    if (!legacy && raw.version !== SAVE_VERSION) throw new Error('This save version is unsupported.');
+    const data = Object.hasOwn(raw, 'version') ? raw : upgradeLegacy(raw);
+    if (data.version !== SAVE_VERSION) throw new Error('This save version is unsupported.');
+    if (!record(data.tasks) || !record(data.unlocked) || !Object.hasOwn(data.tasks, 'Beggar')) invalid('progress');
+    if (!Array.isArray(data.currentMisc)) invalid('active items');
 
-    const tasks = legacy ? raw.taskData : raw.tasks;
-    const unlocks = legacy ? raw.requirements : raw.unlocked;
-    if (!record(tasks) || !record(unlocks) || !Object.hasOwn(tasks, 'Beggar')) invalid('progress');
-    const state = newGame();
-
-    state.coins = number(raw.coins, 'coins');
-    state.days = number(raw.days, 'age');
-    state.evil = number(raw.evil ?? (legacy ? 0 : undefined), 'evil');
-    state.rebirthOneCount = number(raw.rebirthOneCount ?? (legacy ? 0 : undefined), 'first rebirth count', true);
-    state.rebirthTwoCount = number(raw.rebirthTwoCount ?? (legacy ? 0 : undefined), 'second rebirth count', true);
-    state.paused = boolean(raw.paused ?? (legacy ? false : undefined), 'pause');
-    state.timeWarpingEnabled = boolean(raw.timeWarpingEnabled ?? (legacy ? true : undefined), 'time warp');
-
-    state.currentJob = selection(raw.currentJob, Object.keys(jobBaseData), 'active job', legacy);
-    state.currentSkill = selection(raw.currentSkill, Object.keys(skillBaseData), 'active skill', legacy);
-    state.currentProperty = selection(raw.currentProperty, itemCategories.Properties, 'active property', legacy);
-    if (!Array.isArray(raw.currentMisc)) invalid('active items');
-    state.currentMisc = [...new Set(raw.currentMisc.map(
-        (item) => selection(item, itemCategories.Misc, 'active item', legacy),
-    ))];
+    const state = {
+        ...newGame(),
+        coins: number(data.coins, 'coins'),
+        days: number(data.days, 'age'),
+        evil: number(data.evil, 'evil'),
+        rebirthOneCount: number(data.rebirthOneCount, 'first rebirth count', true),
+        rebirthTwoCount: number(data.rebirthTwoCount, 'second rebirth count', true),
+        paused: boolean(data.paused, 'pause'),
+        timeWarpingEnabled: boolean(data.timeWarpingEnabled, 'time warp'),
+        currentJob: selection(data.currentJob, jobIds, 'active job'),
+        currentSkill: selection(data.currentSkill, skillIds, 'active skill'),
+        currentProperty: selection(data.currentProperty, itemCategories.Properties, 'active property'),
+        currentMisc: [...new Set(data.currentMisc.map((id) => selection(id, itemCategories.Misc, 'active item')))],
+    };
 
     for (const id of taskIds) {
-        const key = legacy && !Object.hasOwn(tasks, id) ? previousIds.get(id) : id;
-        if (!key || !Object.hasOwn(tasks, key)) continue;
-        const task = tasks[key];
+        if (!Object.hasOwn(data.tasks, id)) continue;
+        const task = data.tasks[id];
         if (!record(task)) invalid(id);
         state.tasks[id] = {
             level: number(task.level, id + ' level', true),
-            maxLevel: number(task.maxLevel ?? (legacy ? 0 : undefined), id + ' max level', true),
+            maxLevel: number(task.maxLevel, id + ' max level', true),
             xp: number(task.xp, id + ' XP'),
         };
     }
-
-    for (const [id, rule] of Object.entries(requirements)) {
-        const key = legacy && !Object.hasOwn(unlocks, id) ? previousIds.get(id) : id;
-        if (!key || !Object.hasOwn(unlocks, key)) continue;
-        const unlock = unlocks[key];
-        if (legacy ? unlock?.type === rule.type && unlock.completed === true : unlock === true) {
-            state.unlocked[id] = true;
-        }
+    for (const id of Object.keys(requirements)) {
+        if (data.unlocked[id] === true) state.unlocked[id] = true;
     }
     return state;
 }
@@ -86,29 +117,26 @@ export function serializeSave(state) {
     return JSON.stringify({ version: SAVE_VERSION, ...state });
 }
 
+export function deserializeSave(text) {
+    return migrateSave(JSON.parse(text));
+}
+
 export function exportSave(state) {
-    return btoa(serializeSave(state));
+    const bytes = new TextEncoder().encode(serializeSave(state));
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
 }
 
 export function importSave(text) {
-    return migrateSave(JSON.parse(atob(text.trim())));
-}
-
-export function readStoredSave(storage) {
-    let saved = null;
+    const binary = atob(text.trim());
+    let json;
     try {
-        saved = storage.getItem(SAVE_KEY);
-        if (saved !== null) return { state: migrateSave(JSON.parse(saved)), saved };
-        const original = storage.getItem(LEGACY_KEY);
-        if (original !== null) return { state: migrateSave(JSON.parse(original)), saved, migrated: true };
-        return { state: newGame(), saved };
-    } catch (error) {
-        return { state: newGame(), saved, error: 'The browser save could not be loaded. ' + error.message };
+        json = new TextDecoder('utf-8', { fatal: true }).decode(
+            Uint8Array.from(binary, (character) => character.charCodeAt(0)),
+        );
+    } catch {
+        json = binary;
     }
-}
-
-export function writeStoredSave(storage, state) {
-    const serialized = serializeSave(state);
-    storage.setItem(SAVE_KEY, serialized);
-    return serialized;
+    return deserializeSave(json);
 }

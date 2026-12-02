@@ -35,4 +35,6 @@ Vite writes the production site to `dist/`. Serve that directory as a static sit
 
 On the same browser origin, Progress Knight reads the original `gameDataSave` entry and writes the upgraded save to `progressKnight.save`. The original entry is retained. On another origin, use **Settings → Export** in the original game and **Settings → Import** in the new game. The new game can import either format.
 
+Open tabs use elapsed time to catch up when the browser delays background timers. Progress resumes from the saved state when the game is reopened.
+
 The versioned save contains player progress, equipped item and task IDs, and completed unlocks. Job and item definitions, descriptions, and unlock rules live in the game catalog.
