@@ -97,7 +97,7 @@ export function Sidebar({ game }: { game: GameView }) {
                                     onCheckedChange={(checked) => game.configure({ [option]: checked === true })} />
                                 {control}
                             </label>
-                            <AutomationDetails game={game} option={option} label={control} />
+                            <AutomationDetails option={option} label={control} />
                         </div>}
                     </div>
                 </div>;
