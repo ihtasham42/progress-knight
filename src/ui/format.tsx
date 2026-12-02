@@ -2,6 +2,7 @@ import { CircleDot } from 'lucide-react';
 
 const suffixes = ['', 'k', 'M', 'B', 'T', 'q', 'Q', 'Sx', 'Sp', 'Oc'];
 const denominations = [
+    { name: 'emerald', size: 100_000_000, color: 'text-emerald-800 dark:text-emerald-300' },
     { name: 'platinum', size: 1_000_000, color: 'text-cyan-800 dark:text-cyan-300' },
     { name: 'gold', size: 10_000, color: 'text-yellow-800 dark:text-yellow-300' },
     { name: 'silver', size: 100, color: 'text-slate-600 dark:text-slate-300' },
