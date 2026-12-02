@@ -85,6 +85,18 @@
 }
 
 @layer components {
+    .task-table-header {
+        clip-path: inset(0 round 0.625rem);
+    }
+
+    .task-group-heading {
+        --task-header-background: color-mix(in srgb, var(--task-category-color) 76%, black);
+    }
+
+    .dark .task-group-heading {
+        --task-header-background: color-mix(in srgb, var(--task-category-color) 54%, var(--background));
+    }
+
     .task-progress-fill {
         --progress-tween: 850ms ease-out;
         transform: scaleX(var(--fill-ratio));
@@ -121,10 +133,6 @@
             display: block;
         }
 
-        .task-group-heading {
-            border-radius: 0.25rem;
-        }
-
         .task-group-heading > th:not(:first-child) {
             display: none;
         }
@@ -133,6 +141,10 @@
             display: block;
             height: auto;
             padding: 0.5rem;
+        }
+
+        .task-group-heading > th:first-child {
+            padding-inline: 0.75rem;
         }
 
         .task-entry {

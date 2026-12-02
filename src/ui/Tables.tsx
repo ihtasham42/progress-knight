@@ -1,5 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { CSSProperties } from 'react';
 import {
     displayName, hasRequirement, headerRowColors, isJob, jobCategories, skillBaseData, type TaskId,
 } from '../game/catalog.ts';
@@ -83,14 +84,14 @@ export function TaskTable({ game, categories }: { game: GameView; categories: Re
                 if (hasRequirement(category) && !state.unlocked[category]) return null;
                 const nextLocked = ids.find((id) => !state.unlocked[id]);
                 return <Table key={category} role="table" className="task-table tabular-nums md:table-fixed" aria-label={category}>
-                    <TableHeader role="rowgroup" className="task-group">
-                        <TableRow role="row" className="task-group-heading"
-                            style={{ backgroundColor: `color-mix(in srgb, ${headerRowColors[category]} 76%, black)` }}>
-                            <TableHead scope="col" role="columnheader" className="font-semibold text-white md:w-48">
+                    <TableHeader role="rowgroup" className="task-group task-table-header [&_tr]:border-b-0">
+                        <TableRow role="row" className="task-group-heading border-0"
+                            style={{ '--task-category-color': headerRowColors[category], backgroundColor: 'var(--task-header-background)' } as CSSProperties}>
+                            <TableHead scope="col" role="columnheader" className="px-3 font-semibold text-white md:h-11 md:w-48">
                                 {category}
                             </TableHead>
                             {headings.map((heading) => <TableHead key={heading} scope="col" role="columnheader"
-                                className="font-semibold whitespace-normal text-white">
+                                className="text-xs font-medium whitespace-normal text-white/95">
                                 {heading}
                             </TableHead>)}
                         </TableRow>
