@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@property --age-days {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-progress-track: var(--progress-track);
+    --color-progress-fill: var(--progress-fill);
+    --color-progress-active: var(--progress-active);
+    --color-income: var(--income);
+    --color-net: var(--net);
+    --color-happiness: var(--happiness);
+}
+
+:root {
+    color-scheme: light;
+    --progress-tween: 850ms ease-out;
+    --background: #f3f3f3;
+    --foreground: #1f1f1f;
+    --card: #fff;
+    --primary: #425b6a;
+    --primary-foreground: #fff;
+    --secondary: #e5eaf0;
+    --muted: #eaedf0;
+    --muted-foreground: #5d6570;
+    --accent: #e5eaf0;
+    --destructive: #b91c1c;
+    --border: #d1d5db;
+    --input: #8a949f;
+    --ring: #436e8a;
+    --progress-track: #0c65ad;
+    --progress-fill: #2e94e7;
+    --progress-active: #ffb500;
+    --income: #166534;
+    --net: #0369a1;
+    --happiness: #145daf;
+}
+
+.dark {
+    color-scheme: dark;
+    --background: #202020;
+    --foreground: #f9fafb;
+    --card: #2e2e2e;
+    --primary: #466476;
+    --secondary: #39434b;
+    --muted: #34373b;
+    --muted-foreground: #bdc3ca;
+    --accent: #404d57;
+    --destructive: #f87171;
+    --border: #494949;
+    --input: #818a94;
+    --ring: #8fb8d7;
+    --income: #86efac;
+    --net: #7dd3fc;
+    --happiness: #93c5fd;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        @apply cursor-pointer;
+    }
+}
+
+@layer components {
+    .task-table-header {
+        clip-path: inset(0 round 0.625rem);
+    }
+
+    .task-group-heading {
+        --task-header-background: color-mix(in srgb, var(--task-category-color) 76%, black);
+    }
+
+    .dark .task-group-heading {
+        --task-header-background: color-mix(in srgb, var(--task-category-color) 28%, var(--card));
+        --task-header-accent: color-mix(in srgb, var(--task-category-color) 78%, var(--foreground));
+        background-image: linear-gradient(to right, var(--task-header-accent) 3px, transparent 3px);
+    }
+
+    .task-progress-fill {
+        transform: scaleX(var(--fill-ratio));
+        transition: transform var(--progress-tween);
+    }
+
+    .task-progress-rollover {
+        animation: progress-rollover var(--progress-tween);
+    }
+
+    @keyframes progress-rollover {
+        from {
+            transform: scaleX(0);
+        }
+    }
+
+    .task-progress-label {
+        background-color: rgb(0 0 0 / 46%);
+        text-shadow: 0 1px 1px rgb(0 0 0 / 75%);
+    }
+
+    .task-progress-label svg {
+        filter: drop-shadow(0 1px 1px rgb(0 0 0 / 85%));
+    }
+
+    .age-counter {
+        display: none;
+    }
+
+    @supports (counter-reset: age round(down, 1.5, 1) day round(down, mod(5, 2), 1)) {
+        @media (prefers-reduced-motion: no-preference) {
+            .age-counter-value {
+                @apply sr-only;
+            }
+
+            .age-counter {
+                display: inline;
+                counter-reset: age round(down, calc(var(--age-days) / var(--days-per-year)), 1)
+                    day round(down, mod(var(--age-days), var(--days-per-year)), 1);
+                transition: --age-days var(--progress-tween);
+            }
+
+            .age-counter::after {
+                content: "Age " counter(age) " Day " counter(day);
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .task-progress-fill {
+            animation: none;
+            transition: none;
+        }
+    }
+
+    @media (width < 48rem) {
+        .task-table, .task-group, .task-group-heading, .task-requirement {
+            display: block;
+        }
+
+        .task-group-heading > th:not(:first-child) {
+            display: none;
+        }
+
+        .task-group-heading > th:first-child, .task-requirement > td {
+            display: block;
+            height: auto;
+            padding: 0.5rem;
+        }
+
+        .task-group-heading > th:first-child {
+            padding-inline: 0.75rem;
+        }
+
+        .task-entry {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            padding: 0.5rem 0;
+        }
+
+        .task-action {
+            grid-column: 1 / -1;
+            padding: 0.125rem 0.5rem 0.375rem;
+        }
+
+        .task-value {
+            padding: 0.125rem 0.5rem 0.375rem;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+    }
+}
