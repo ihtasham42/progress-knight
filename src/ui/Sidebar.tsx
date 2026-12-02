@@ -6,6 +6,7 @@ import { displayName } from '../game/catalog.ts';
 import { ageInYears, expense, happiness, income, lifespan, timeWarpMultiplier, xpRequired } from '../game/engine.ts';
 import { DAYS_PER_YEAR, trainingFor } from '../game/state.ts';
 import type { GameView } from '../game/useGame.ts';
+import { AutomationDetails } from './AutomationDetails.tsx';
 import { Coins } from './format.tsx';
 import { ProgressBar } from './ProgressBar.tsx';
 import { StatIcon } from './StatIcon.tsx';
@@ -90,11 +91,14 @@ export function Sidebar({ game }: { game: GameView }) {
                         progress={xp / xpRequired(state, id) * 100} active />}
                     <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
                         <span className="text-muted-foreground">{label}</span>
-                        {showAutomation && <label className="flex min-h-8 cursor-pointer items-center gap-2 lg:min-h-6">
-                            <Checkbox checked={automation[option]}
-                                onCheckedChange={(checked) => game.configure({ [option]: checked === true })} />
-                            {control}
-                        </label>}
+                        {showAutomation && <div className="flex items-center gap-0.5">
+                            <label className="flex min-h-8 cursor-pointer items-center gap-2 lg:min-h-6">
+                                <Checkbox checked={automation[option]}
+                                    onCheckedChange={(checked) => game.configure({ [option]: checked === true })} />
+                                {control}
+                            </label>
+                            <AutomationDetails game={game} option={option} label={control} />
+                        </div>}
                     </div>
                 </div>;
             })}

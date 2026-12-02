@@ -1,11 +1,11 @@
 import {
-    Backpack, BookOpen, Building2, Castle, ConciergeBell, Dumbbell, Gem, House, HouseHeart,
+    BookOpen, Building2, Castle, ConciergeBell, Dumbbell, Footprints, Gem, House, HouseHeart,
     LampDesk, Landmark, Library, ShieldUser, Sword, Tent, Warehouse, type LucideIcon,
 } from 'lucide-react';
 import type { ItemId } from '../game/catalog.ts';
 
 const icons = {
-    Homeless: Backpack,
+    Homeless: Footprints,
     Tent,
     'Wooden hut': Warehouse,
     Cottage: HouseHeart,

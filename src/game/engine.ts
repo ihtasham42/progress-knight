@@ -111,9 +111,13 @@ export function nextAutoSkill(state: GameState, skippedSkills: readonly SkillId[
     return lowest;
 }
 
+export function nextJobInPath(id: JobId): JobId | undefined {
+    const path = jobCategories[jobBaseData[id].category];
+    return path[path.indexOf(id) + 1];
+}
+
 function nextJob(state: GameState) {
-    const path = jobCategories[jobBaseData[state.life.job].category];
-    const next = path[path.indexOf(state.life.job) + 1];
+    const next = nextJobInPath(state.life.job);
     return next && meetsRequirement(state, next) ? next : state.life.job;
 }
 
