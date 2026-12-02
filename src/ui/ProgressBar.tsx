@@ -26,7 +26,7 @@ export function ProgressBar({ id, label, level, progress, active, onClick }: Pro
             className={cn('task-progress-fill absolute inset-0 origin-left',
                 displayed.rollover && 'task-progress-rollover', active ? 'bg-progress-active' : 'bg-progress-fill')}
             style={fillStyle} />
-        <span className="task-progress-label relative z-1 flex min-w-0 items-center gap-1.5 px-2 font-medium">
+        <span className="task-progress-label relative z-1 mx-1 flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-0.5 font-medium">
             <TaskIcon id={id} />
             <span className="truncate">{label}</span>
         </span>
