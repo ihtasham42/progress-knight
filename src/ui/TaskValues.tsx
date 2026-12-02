@@ -1,6 +1,7 @@
 import { TableCell } from '@/components/ui/table';
 import type { ReactNode } from 'react';
 import { displayName, requirements, type RequirementId } from '../game/catalog.ts';
+import { requiredAge } from '../game/engine.ts';
 import { trainingFor, type GameState } from '../game/state.ts';
 import { Coins, formatNumber } from './format.tsx';
 
@@ -16,7 +17,7 @@ export function RequirementText({ id, state }: { id: RequirementId; state: GameS
     } else if (rule.type === 'evil') {
         description = <span className="text-destructive">{formatNumber(rule.value)} evil</span>;
     } else if (rule.type === 'age') {
-        description = 'Age ' + formatNumber(rule.value);
+        description = 'Age ' + formatNumber(requiredAge(state, rule));
     } else {
         description = <Coins value={rule.value} />;
     }
