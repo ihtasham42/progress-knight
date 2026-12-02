@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { jobCategories, skillCategories } from '../game/catalog.js';
-import { useGame } from '../game/useGame.js';
-import { Amulet } from './Amulet.jsx';
-import { Settings } from './Settings.jsx';
-import { Sidebar } from './Sidebar.jsx';
-import { Shop, TaskTable } from './Tables.jsx';
+import { jobCategories, skillCategories, type RequirementId } from '../game/catalog.ts';
+import { useGame } from '../game/useGame.ts';
+import { Amulet } from './Amulet.tsx';
+import { Settings } from './Settings.tsx';
+import { Sidebar } from './Sidebar.tsx';
+import { Shop, TaskTable } from './Tables.tsx';
 
 const sections = [
     ['Jobs'],
@@ -12,11 +12,13 @@ const sections = [
     ['Shop', 'Shop'],
     ['Amulet', 'Rebirth tab'],
     ['Settings'],
-];
+] as const satisfies readonly (readonly [string, RequirementId?])[];
+
+type Section = typeof sections[number][0];
 
 export function App() {
     const game = useGame();
-    const [section, setSection] = useState('Jobs');
+    const [section, setSection] = useState<Section>('Jobs');
     const [dark, setDark] = useState(true);
     const openJobs = () => setSection('Jobs');
 

@@ -1,16 +1,23 @@
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
+import type { GameView } from '../game/useGame.ts';
 
-export function Settings({ game, toggleTheme, onReturnToJobs }) {
+interface SettingsProps {
+    game: GameView;
+    toggleTheme: () => void;
+    onReturnToJobs: () => void;
+}
+
+export function Settings({ game, toggleTheme, onReturnToJobs }: SettingsProps) {
     const [saveText, setSaveText] = useState('');
     const [feedback, setFeedback] = useState('');
 
-    function handleImport(event) {
+    function handleImport(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         try {
             game.importProgress(saveText);
             onReturnToJobs();
         } catch (error) {
-            setFeedback('Import failed. ' + error.message);
+            setFeedback('Import failed. ' + (error instanceof Error ? error.message : String(error)));
         }
     }
 

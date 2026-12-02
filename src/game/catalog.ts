@@ -66,13 +66,18 @@ export const itemBaseData = {
     "Library": {name: "Library", expense: 10000000, effect: 1.5, description: "Skill xp"},
 };
 
-export const jobCategories = {
+export type JobId = keyof typeof jobBaseData;
+export type SkillId = keyof typeof skillBaseData;
+export type TaskId = JobId | SkillId;
+export type ItemId = keyof typeof itemBaseData;
+
+export const jobCategories: Record<string, readonly JobId[]> = {
     "Common work": ["Beggar", "Farmer", "Fisherman", "Miner", "Blacksmith", "Merchant"],
     "Military": ["Squire", "Footman", "Veteran footman", "Knight", "Veteran knight", "Elite knight", "Holy knight", "Legendary knight"],
     "The Arcane Association": ["Student", "Apprentice mage", "Mage", "Wizard", "Master wizard", "Chairman"]
 };
 
-export const skillCategories = {
+export const skillCategories: Record<string, readonly SkillId[]> = {
     "Fundamentals": ["Concentration", "Productivity", "Bargaining", "Meditation"],
     "Combat": ["Strength", "Battle tactics", "Muscle memory"],
     "Magic": ["Mana control", "Immortality", "Time warping", "Super immortality"],
@@ -82,9 +87,12 @@ export const skillCategories = {
 export const itemCategories = {
     "Properties": ["Homeless", "Tent", "Wooden hut", "Cottage", "House", "Large house", "Small palace", "Grand palace"],
     "Misc": ["Book", "Dumbbells", "Personal squire", "Steel longsword", "Butler", "Sapphire charm", "Study desk", "Library"]
-};
+} as const satisfies Record<string, readonly ItemId[]>;
 
-export const headerRowColors = {
+export type PropertyId = typeof itemCategories.Properties[number];
+export type MiscId = typeof itemCategories.Misc[number];
+
+export const headerRowColors: Record<string, string> = {
     "Common work": "#55a630",
     "Military": "#e63946",
     "The Arcane Association": "#C71585",
@@ -96,7 +104,7 @@ export const headerRowColors = {
     "Misc": "#b56576",
 };
 
-export const tooltips = {
+export const tooltips: Record<TaskId | ItemId, string> = {
     "Beggar": "Struggle day and night for a couple of copper coins. It feels like you are at the brink of death each day.",
     "Farmer": "Plow the fields and grow the crops. It's not much but it's honest work.",
     "Fisherman": "Reel in various fish and sell them for a handful of coins. A relaxing but still a poor paying job.",
@@ -160,10 +168,14 @@ export const tooltips = {
     "Library": "Stores a collection of books, each containing vast amounts of information from basic life skills to complex magic spells.",
 };
 
-const task = (...levels) => ({ type: 'task', levels });
-const age = (value) => ({ type: 'age', value });
-const evil = (value) => ({ type: 'evil', value });
-const coins = (value) => ({ type: 'coins', value });
+type TaskRule = { type: 'task'; levels: readonly (readonly [TaskId, number])[] };
+type ValueRule = { type: 'age' | 'evil' | 'coins'; value: number };
+type Rule = TaskRule | ValueRule;
+
+const task = (...levels: TaskRule['levels']): TaskRule => ({ type: 'task', levels });
+const age = (value: number): ValueRule => ({ type: 'age', value });
+const evil = (value: number): ValueRule => ({ type: 'evil', value });
+const coins = (value: number): ValueRule => ({ type: 'coins', value });
 
 export const requirements = {
     "The Arcane Association": task(["Concentration", 200], ["Meditation", 200]),
@@ -230,11 +242,29 @@ export const requirements = {
     "Sapphire charm": coins(itemBaseData["Sapphire charm"].expense * 100),
     "Study desk": coins(itemBaseData["Study desk"].expense * 100),
     "Library": coins(itemBaseData["Library"].expense * 100),
-};
+} satisfies Record<TaskId | ItemId, Rule> & Record<string, Rule>;
 
-export const permanentUnlocks = ['Shop', 'Automation', 'Quick task display'];
-export const taskIds = [...Object.keys(jobBaseData), ...Object.keys(skillBaseData)];
+export type RequirementId = keyof typeof requirements;
+export const requirementIds = Object.keys(requirements) as RequirementId[];
+export const permanentUnlocks = ['Shop', 'Automation', 'Quick task display'] as const satisfies readonly RequirementId[];
+export const jobIds = Object.keys(jobBaseData) as JobId[];
+export const skillIds = Object.keys(skillBaseData) as SkillId[];
+export const taskIds: readonly TaskId[] = [...jobIds, ...skillIds];
 
-export function displayName(id) {
-    return (jobBaseData[id] ?? skillBaseData[id] ?? itemBaseData[id]).name;
+const entities = { ...jobBaseData, ...skillBaseData, ...itemBaseData };
+
+export function displayName(id: TaskId | ItemId) {
+    return entities[id].name;
+}
+
+export function isJob(id: TaskId): id is JobId {
+    return Object.hasOwn(jobBaseData, id);
+}
+
+export function isProperty(id: ItemId): id is PropertyId {
+    return (itemCategories.Properties as readonly ItemId[]).includes(id);
+}
+
+export function hasRequirement(id: string): id is RequirementId {
+    return Object.hasOwn(requirements, id);
 }

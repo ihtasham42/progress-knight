@@ -1,11 +1,19 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
-    displayName, headerRowColors, itemBaseData, itemCategories, jobCategories, requirements, skillBaseData, tooltips,
-} from '../game/catalog.js';
-import { income, isItemActive, itemExpense, skillEffect, xpGain, xpRequired } from '../game/engine.js';
-import { Coins, formatNumber } from './format.jsx';
+    displayName, hasRequirement, headerRowColors, isJob, isProperty, itemBaseData, itemCategories,
+    jobCategories, requirements, skillBaseData, tooltips, type RequirementId, type TaskId,
+} from '../game/catalog.ts';
+import { income, isItemActive, itemExpense, skillEffect, xpGain, xpRequired, type GameState } from '../game/engine.ts';
+import type { GameView } from '../game/useGame.ts';
+import { Coins, formatNumber } from './format.tsx';
 
-export function ProgressBar({ label, progress, active, id, onClick }) {
+type ProgressBarProps = {
+    label: string;
+    progress: number;
+    active: boolean;
+} & ({ id: TaskId; onClick: () => void } | { id?: never; onClick?: never });
+
+export function ProgressBar({ label, progress, active, id, onClick }: ProgressBarProps) {
     const fill = <><span className={'progress-fill' + (active ? ' current' : '')} style={{ width: progress + '%' }} />
         <span className="progress-text">{label}</span></>;
     if (!onClick) return <div className="progress-bar quick-progress">{fill}</div>;
@@ -18,7 +26,7 @@ export function ProgressBar({ label, progress, active, id, onClick }) {
     );
 }
 
-function CategoryHeader({ category, children }) {
+function CategoryHeader({ category, children }: { category: string; children: ReactNode }) {
     return (
         <tr className="category-header" style={{ backgroundColor: headerRowColors[category] }}>
             <th scope="col" className="category-name">{category}</th>
@@ -27,7 +35,11 @@ function CategoryHeader({ category, children }) {
     );
 }
 
-function RequirementRow({ id, state, columns }) {
+function RequirementRow({ id, state, columns }: {
+    id?: RequirementId;
+    state: GameState;
+    columns: number;
+}) {
     if (!id) return null;
     const rule = requirements[id];
     let description;
@@ -44,28 +56,34 @@ function RequirementRow({ id, state, columns }) {
     return <tr><td className="muted" colSpan={columns}>Required: {description}</td></tr>;
 }
 
-function TaskRow({ id, game, isJob, showMax, showSkip }) {
+function TaskRow({ id, game, showMax, showSkip }: {
+    id: TaskId;
+    game: GameView;
+    showMax: boolean;
+    showSkip: boolean;
+}) {
     const { state, automation } = game;
     const task = state.tasks[id];
     const required = xpRequired(state, id);
-    const current = isJob ? state.currentJob : state.currentSkill;
+    const job = isJob(id);
+    const current = job ? state.currentJob : state.currentSkill;
     return (
         <tr>
             <td><ProgressBar label={displayName(id)} progress={task.xp / required * 100} active={id === current}
-                id={id} onClick={() => (isJob ? game.selectJob : game.selectSkill)(id)} /></td>
+                id={id} onClick={() => job ? game.selectJob(id) : game.selectSkill(id)} /></td>
             <td>{task.level}</td>
-            <td>{isJob ? <Coins value={income(state, id)} /> :
+            <td>{job ? <Coins value={income(state, id)} /> :
                 'x' + skillEffect(state, id).toFixed(2) + ' ' + skillBaseData[id].description}</td>
             <td>{formatNumber(xpGain(state, id))}</td>
             <td>{formatNumber(Math.round(required - task.xp))}</td>
             {showMax && <td>{task.maxLevel}</td>}
-            {showSkip && <td><input type="checkbox" aria-label={'Skip ' + displayName(id)} checked={automation.skippedSkills.includes(id)}
+            {!job && showSkip && <td><input type="checkbox" aria-label={'Skip ' + displayName(id)} checked={automation.skippedSkills.includes(id)}
                 onChange={(event) => game.skipSkill(id, event.target.checked)} /></td>}
         </tr>
     );
 }
 
-export function TaskTable({ game, categories }) {
+export function TaskTable({ game, categories }: { game: GameView; categories: Record<string, readonly TaskId[]> }) {
     const { state, automation } = game;
     const isJob = categories === jobCategories;
     const showMax = state.rebirthOneCount > 0;
@@ -74,7 +92,7 @@ export function TaskTable({ game, categories }) {
         <table className="w3-table w3-bordered" aria-label={isJob ? 'Jobs' : 'Skills'}>
             <tbody>
                 {Object.entries(categories).map(([category, ids]) => {
-                    if (requirements[category] && !state.unlocked[category]) return null;
+                    if (hasRequirement(category) && !state.unlocked[category]) return null;
                     return <Fragment key={category}>
                         <CategoryHeader category={category}>
                             <th scope="col">Level</th>
@@ -85,7 +103,7 @@ export function TaskTable({ game, categories }) {
                             {showSkip && <th scope="col">Skip</th>}
                         </CategoryHeader>
                         {ids.filter((id) => state.unlocked[id]).map((id) =>
-                            <TaskRow key={id} {...{ id, game, isJob, showMax, showSkip }} />)}
+                            <TaskRow key={id} {...{ id, game, showMax, showSkip }} />)}
                         <RequirementRow id={ids.find((id) => !state.unlocked[id])} state={state}
                             columns={5 + Number(showMax) + Number(showSkip)} />
                     </Fragment>;
@@ -95,13 +113,12 @@ export function TaskTable({ game, categories }) {
     );
 }
 
-export function Shop({ game }) {
+export function Shop({ game }: { game: GameView }) {
     const { state } = game;
     return (
         <table className="w3-table w3-bordered" aria-label="Shop">
             <tbody>
                 {Object.entries(itemCategories).map(([category, ids]) => {
-                    const isProperty = category === 'Properties';
                     return <Fragment key={category}>
                         <CategoryHeader category={category}>
                             <th scope="col" className="shop-active">Active</th>
@@ -111,19 +128,21 @@ export function Shop({ game }) {
                         {ids.filter((id) => state.unlocked[id]).map((id) => {
                             const price = itemExpense(state, id);
                             const active = isItemActive(state, id);
-                            const { effect, description } = itemBaseData[id];
+                            const property = isProperty(id);
+                            const effect = itemBaseData[id].effect;
+                            const description = property ? 'Happiness' : itemBaseData[id].description;
                             return <tr key={id}>
                                 <td>
                                     <button className="button item-button tooltip" aria-label={displayName(id)} aria-pressed={active}
                                         disabled={state.coins < price}
-                                        onClick={() => (isProperty ? game.selectProperty : game.toggleMisc)(id)}>
+                                        onClick={() => property ? game.selectProperty(id) : game.toggleMisc(id)}>
                                         {displayName(id)}<span className="tooltipText">{tooltips[id]}</span>
                                     </button>
                                 </td>
                                 <td><div className="item-status" aria-label={active ? 'Active' : 'Inactive'}>
                                     <span style={{ backgroundColor: active ? headerRowColors[category] : 'white' }} />
                                 </div></td>
-                                <td>x{effect.toFixed(1)} {isProperty ? 'Happiness' : description}</td>
+                                <td>x{effect.toFixed(1)} {description}</td>
                                 <td><Coins value={price} /></td>
                             </tr>;
                         })}

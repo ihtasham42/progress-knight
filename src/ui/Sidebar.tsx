@@ -1,9 +1,10 @@
-import { displayName } from '../game/catalog.js';
-import { ageInYears, DAYS_PER_YEAR, expense, happiness, income, lifespan, skillEffect, xpRequired } from '../game/engine.js';
-import { Coins } from './format.jsx';
-import { ProgressBar } from './Tables.jsx';
+import type { GameView } from '../game/useGame.ts';
+import { displayName } from '../game/catalog.ts';
+import { ageInYears, DAYS_PER_YEAR, expense, happiness, income, lifespan, skillEffect, xpRequired } from '../game/engine.ts';
+import { Coins } from './format.tsx';
+import { ProgressBar } from './Tables.tsx';
 
-export function Sidebar({ game }) {
+export function Sidebar({ game }: { game: GameView }) {
     const { state, automation } = game;
     const years = ageInYears(state.days);
     const lastDay = lifespan(state);
@@ -38,7 +39,7 @@ export function Sidebar({ game }) {
                 <li><span className="income-label">Income/day: </span><Coins value={earned} /></li>
                 <li><span className="expense-label">Expense/day: </span><Coins value={spent} /></li>
             </ul>
-            {state.unlocked['Quick task display'] && [[state.currentJob, 'Current job'], [state.currentSkill, 'Current skill']]
+            {state.unlocked['Quick task display'] && ([[state.currentJob, 'Current job'], [state.currentSkill, 'Current skill']] as const)
                 .map(([id, label]) => <div className="sidebar-element" key={label}>
                     <ProgressBar label={displayName(id) + ' lvl ' + state.tasks[id].level}
                         progress={state.tasks[id].xp / xpRequired(state, id) * 100} active />

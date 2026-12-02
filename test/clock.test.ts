@@ -1,24 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createClock } from '../src/game/clock.js';
-import { newGame, nextAutoSkill, tick, updateUnlocks } from '../src/game/engine.js';
-import { importSave, serializeSave } from '../src/game/save.js';
-import { createGameSession } from '../src/game/session.js';
-import { SAVE_KEY } from '../src/game/storage.js';
+import { createClock } from '../src/game/clock.ts';
+import { newGame, nextAutoSkill, tick, updateUnlocks } from '../src/game/engine.ts';
+import { importSave, serializeSave } from '../src/game/save.ts';
+import { createGameSession } from '../src/game/session.ts';
+import { SAVE_KEY } from '../src/game/storage.ts';
 
 function fixture(state = newGame()) {
     let time = 0;
-    const game = createGameSession({ getItem: (key) => key === SAVE_KEY ? serializeSave(state) : null }, () => time);
+    const data = new Map([[SAVE_KEY, serializeSave(state)]]);
+    const game = createGameSession({
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => { data.set(key, value); },
+        removeItem: (key) => { data.delete(key); },
+    }, () => time);
     return {
         game,
-        elapse: (ms) => { time += ms; },
+        elapse: (ms: number) => { time += ms; },
         progress: () => importSave(game.exportProgress()),
     };
 }
 
 test('the elapsed clock consumes complete ticks once and starts fresh after page restoration', () => {
     let time = 0;
-    const batches = [];
+    const batches: number[] = [];
     const clock = createClock((ticks) => batches.push(ticks), () => time);
     time = 49;
     clock.sync();

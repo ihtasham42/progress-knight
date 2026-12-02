@@ -1,49 +1,46 @@
-import { itemCategories, jobBaseData, requirements, skillBaseData, taskIds } from './catalog.js';
-import { newGame } from './engine.js';
+import { itemCategories, jobIds, requirementIds, requirements, skillIds, taskIds } from './catalog.ts';
+import { newGame, type GameState } from './engine.ts';
 
 export const SAVE_VERSION = 1;
 
 const renamedJob = { from: 'Divine wizard', to: 'Master wizard' };
-const jobIds = Object.keys(jobBaseData);
-const skillIds = Object.keys(skillBaseData);
 
-function record(value) {
+function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function invalid(field) {
+function invalid(field: string): never {
     throw new Error('Invalid save field: ' + field);
 }
 
-function number(value, field, integer = false) {
-    if (!Number.isFinite(value) || value < 0 || (integer && !Number.isSafeInteger(value))) invalid(field);
+function number(value: unknown, field: string, integer = false) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (integer && !Number.isSafeInteger(value))) invalid(field);
     return value;
 }
 
-function boolean(value, field) {
+function boolean(value: unknown, field: string) {
     if (typeof value !== 'boolean') invalid(field);
     return value;
 }
 
-function selection(id, ids, field) {
-    if (!ids.includes(id)) invalid(field);
-    return id;
+function selection<Id extends string>(id: unknown, ids: readonly Id[], field: string): Id {
+    return ids.find((candidate) => candidate === id) ?? invalid(field);
 }
 
-function legacyId(entity) {
+function legacyId(entity: unknown) {
     const id = record(entity) ? entity.name : entity;
     return id === renamedJob.from ? renamedJob.to : id;
 }
 
-function legacyEntry(entries, id) {
+function legacyEntry(entries: Record<string, unknown>, id: string) {
     if (Object.hasOwn(entries, id)) return entries[id];
     if (id === renamedJob.to) return entries[renamedJob.from];
 }
 
-function upgradeLegacy(raw) {
+function upgradeLegacy(raw: Record<string, unknown>) {
     if (!record(raw.taskData) || !record(raw.requirements)) invalid('progress');
 
-    const tasks = {};
+    const tasks: Record<string, unknown> = {};
     for (const id of taskIds) {
         const task = legacyEntry(raw.taskData, id);
         if (task !== undefined) {
@@ -51,10 +48,10 @@ function upgradeLegacy(raw) {
             tasks[id] = { level: task.level, maxLevel: task.maxLevel ?? 0, xp: task.xp };
         }
     }
-    const unlocked = {};
-    for (const [id, rule] of Object.entries(requirements)) {
+    const unlocked: Record<string, true> = {};
+    for (const id of requirementIds) {
         const old = legacyEntry(raw.requirements, id);
-        if (old?.type === rule.type && old.completed === true) unlocked[id] = true;
+        if (record(old) && old.type === requirements[id].type && old.completed === true) unlocked[id] = true;
     }
 
     return {
@@ -75,7 +72,7 @@ function upgradeLegacy(raw) {
     };
 }
 
-export function migrateSave(raw) {
+export function migrateSave(raw: unknown): GameState {
     if (!record(raw)) invalid('save');
     const data = Object.hasOwn(raw, 'version') ? raw : upgradeLegacy(raw);
     if (data.version !== SAVE_VERSION) throw new Error('This save version is unsupported.');
@@ -107,28 +104,29 @@ export function migrateSave(raw) {
             xp: number(task.xp, id + ' XP'),
         };
     }
-    for (const id of Object.keys(requirements)) {
+    for (const id of requirementIds) {
         if (data.unlocked[id] === true) state.unlocked[id] = true;
     }
     return state;
 }
 
-export function serializeSave(state) {
+export function serializeSave(state: GameState) {
     return JSON.stringify({ version: SAVE_VERSION, ...state });
 }
 
-export function deserializeSave(text) {
-    return migrateSave(JSON.parse(text));
+export function deserializeSave(text: string) {
+    const data: unknown = JSON.parse(text);
+    return migrateSave(data);
 }
 
-export function exportSave(state) {
+export function exportSave(state: GameState) {
     const bytes = new TextEncoder().encode(serializeSave(state));
     let binary = '';
     for (const byte of bytes) binary += String.fromCharCode(byte);
     return btoa(binary);
 }
 
-export function importSave(text) {
+export function importSave(text: string) {
     const binary = atob(text.trim());
     let json;
     try {

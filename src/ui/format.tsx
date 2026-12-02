@@ -4,15 +4,15 @@ const denominations = [
     ['g', 10000, '#E5C100'],
     ['s', 100, '#a8a8a8'],
     ['c', 1, '#a15c2f'],
-];
+] as const;
 
-export function formatNumber(value) {
+export function formatNumber(value: number) {
     if (value <= 0 || value < 1000) return value;
     const tier = Math.floor(Math.log10(value) / 3);
     return suffixes[tier] ? (value / Math.pow(1000, tier)).toFixed(1) + suffixes[tier] : value.toExponential(1);
 }
 
-export function Coins({ value }) {
+export function Coins({ value }: { value: number }) {
     let remaining = Math.floor(value);
     return denominations.map(([unit, size, color]) => {
         const amount = Math.floor(remaining / size);

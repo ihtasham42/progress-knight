@@ -26,10 +26,11 @@ Use Node.js 20.19+ on the 20.x line or Node.js 22.12 and newer.
 npm ci
 npm run dev
 npm test
+npm run typecheck
 npm run build
 ```
 
-Vite writes the production site to `dist/`. Serve that directory as a static site. To check the production build locally, run `npm run preview`.
+The production build runs the strict TypeScript checks before Vite bundles the game. Vite writes the production site to `dist/`. Serve that directory as a static site. To check the production build locally, run `npm run preview`.
 
 ### Existing saves
 

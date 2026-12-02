@@ -1,12 +1,20 @@
-import { deserializeSave, serializeSave } from './save.js';
+import type { GameState } from './engine.ts';
+import { deserializeSave, serializeSave } from './save.ts';
 
 export const SAVE_KEY = 'progressKnight.save';
 export const LEGACY_KEY = 'gameDataSave';
 
-export function openSave(storage) {
-    let originalText;
-    let persisted;
-    let initial = { source: 'empty' };
+export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+type LoadedSave =
+    | { source: 'current' | 'legacy'; state: GameState; error?: never }
+    | { source: 'empty'; state?: never; error?: never }
+    | { source: 'unreadable'; state?: never; error: string };
+
+export function openSave(storage: SaveStorage) {
+    let originalText: string | null | undefined;
+    let persisted: GameState | undefined;
+    let initial: LoadedSave = { source: 'empty' };
 
     try {
         originalText = storage.getItem(SAVE_KEY);
@@ -18,12 +26,12 @@ export function openSave(storage) {
             if (legacy !== null) initial = { source: 'legacy', state: deserializeSave(legacy) };
         }
     } catch (error) {
-        initial = { source: 'unreadable', error: error.message };
+        initial = { source: 'unreadable', error: error instanceof Error ? error.message : String(error) };
     }
 
     let needsRecovery = initial.source === 'unreadable';
 
-    function commit(state) {
+    function commit(state: GameState) {
         const storedText = storage.getItem(SAVE_KEY);
         if (storedText !== originalText && !(needsRecovery && originalText === undefined && storedText === null)) {
             throw new Error('The save changed in another tab. Reload this page before saving again.');
@@ -38,7 +46,7 @@ export function openSave(storage) {
 
     return {
         initial,
-        autosave(state) {
+        autosave(state: GameState) {
             if (needsRecovery) return false;
             if (state !== persisted) commit(state);
             return true;

@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { itemBaseData, jobBaseData, requirements, skillBaseData } from '../src/game/catalog.js';
-import { newGame, nextAutoSkill, rebirth, tick, updateUnlocks } from '../src/game/engine.js';
+import { itemBaseData, jobBaseData, requirements, skillBaseData, taskIds } from '../src/game/catalog.ts';
+import { newGame, nextAutoSkill, rebirth, tick, updateUnlocks } from '../src/game/engine.ts';
 import {
     deserializeSave, exportSave, importSave, migrateSave, serializeSave,
-} from '../src/game/save.js';
-import { LEGACY_KEY, openSave, SAVE_KEY } from '../src/game/storage.js';
+} from '../src/game/save.ts';
+import { LEGACY_KEY, openSave, SAVE_KEY, type SaveStorage } from '../src/game/storage.ts';
 
 function originalSave() {
     const state = newGame();
-    const taskData = Object.fromEntries(Object.entries({ ...jobBaseData, ...skillBaseData }).map(
-        ([id, baseData]) => [id, { ...state.tasks[id], baseData, name: id, xpMultipliers: [null] }],
+    const definitions = { ...jobBaseData, ...skillBaseData };
+    const taskData = Object.fromEntries(taskIds.map(
+        (id) => [id, { ...state.tasks[id], baseData: definitions[id], name: definitions[id].name, xpMultipliers: [null] }],
     ));
     taskData.Knight = { ...taskData.Knight, level: 19, maxLevel: 37, xp: 121.25 };
     return {
@@ -40,7 +41,7 @@ test('migrates original exports, preserving progress and dropping static metadat
     const legacy = originalSave();
     const migrated = importSave(btoa(JSON.stringify(legacy)));
     assert.deepEqual(migrated.tasks.Knight, { level: 19, maxLevel: 37, xp: 121.25 });
-    for (const field of ['coins', 'days', 'evil', 'paused', 'timeWarpingEnabled', 'rebirthOneCount', 'rebirthTwoCount']) {
+    for (const field of ['coins', 'days', 'evil', 'paused', 'timeWarpingEnabled', 'rebirthOneCount', 'rebirthTwoCount'] as const) {
         assert.equal(migrated[field], legacy[field]);
     }
     assert.equal(migrated.currentJob, 'Knight');
@@ -55,17 +56,15 @@ test('migrates original exports, preserving progress and dropping static metadat
 });
 
 test('migrates the earlier Divine wizard release before evil and time warp existed', () => {
-    const legacy = originalSave();
-    delete legacy.evil;
-    delete legacy.rebirthTwoCount;
-    delete legacy.timeWarpingEnabled;
+    const { evil: _evil, rebirthTwoCount: _rebirths, timeWarpingEnabled: _warp, ...legacy } = originalSave();
+    const wizard = legacy.taskData['Master wizard'];
     delete legacy.taskData['Master wizard'];
     delete legacy.taskData['Time warping'];
     legacy.currentSkill = legacy.taskData.Concentration;
-    legacy.taskData['Divine wizard'] = { name: 'Divine wizard', level: 12, maxLevel: 30, xp: 101 };
+    legacy.taskData['Divine wizard'] = { ...wizard, name: 'Divine wizard', level: 12, maxLevel: 30, xp: 101 };
     legacy.currentJob = legacy.taskData['Divine wizard'];
     delete legacy.requirements['Master wizard'];
-    legacy.requirements['Divine wizard'] = { type: 'task', completed: true };
+    legacy.requirements['Divine wizard'] = { type: 'task', completed: true, elements: [], requirements: [] };
 
     const save = migrateSave(legacy);
     assert.equal(save.currentJob, 'Master wizard');
@@ -80,7 +79,11 @@ test('migrates the earlier Divine wizard release before evil and time warp exist
 test('autosave migration keeps the original separate and gives versioned progress precedence', () => {
     const original = JSON.stringify(originalSave());
     const data = new Map([[LEGACY_KEY, original]]);
-    const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const storage: SaveStorage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => { data.set(key, value); },
+        removeItem: (key) => { data.delete(key); },
+    };
     const session = openSave(storage);
     assert.equal(session.initial.source, 'legacy');
     const advanced = { ...session.initial.state, coins: 200000 };
@@ -90,11 +93,14 @@ test('autosave migration keeps the original separate and gives versioned progres
 
     data.set(SAVE_KEY, '{"version":99}');
     const recovery = openSave(storage);
+    assert(recovery.initial.source === 'unreadable');
     assert.match(recovery.initial.error, /unsupported/);
     assert.equal(recovery.autosave(advanced), false);
     assert.equal(data.get(SAVE_KEY), '{"version":99}');
     recovery.replace(advanced);
-    assert.deepEqual(deserializeSave(data.get(SAVE_KEY)), advanced);
+    const replacement = data.get(SAVE_KEY);
+    assert(replacement);
+    assert.deepEqual(deserializeSave(replacement), advanced);
     assert.throws(() => importSave(btoa('{}')), /Invalid save/);
 });
 
@@ -148,14 +154,16 @@ test('unchanged saves are skipped and another tab’s progress is preserved', () =
     const state = newGame();
     const data = new Map([[SAVE_KEY, serializeSave(state)]]);
     let writes = 0;
-    const storage = {
+    const storage: SaveStorage = {
         getItem: (key) => data.get(key) ?? null,
         setItem(key, value) {
             writes += 1;
             data.set(key, value);
         },
+        removeItem: (key) => { data.delete(key); },
     };
     const session = openSave(storage);
+    assert(session.initial.source === 'current');
     session.autosave(session.initial.state);
     session.autosave({ ...session.initial.state });
     assert.equal(writes, 0);

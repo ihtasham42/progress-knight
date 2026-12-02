@@ -1,6 +1,6 @@
-import { TICK_MS } from './engine.js';
+import { TICK_MS } from './engine.ts';
 
-export function createClock(advance, now = () => performance.now()) {
+export function createClock(advance: (ticks: number) => void, now = () => performance.now()) {
     let lastTick = now();
 
     return {
@@ -18,8 +18,8 @@ export function createClock(advance, now = () => performance.now()) {
 
 const autosaveMs = 3000;
 
-export function startBrowserClock(clock, save, now) {
-    let timer;
+export function startBrowserClock(clock: ReturnType<typeof createClock>, save: () => void, now: () => number) {
+    let timer: number | undefined;
     let nextSave = now() + autosaveMs;
     let suspended = false;
     clock.reset();
@@ -33,7 +33,7 @@ export function startBrowserClock(clock, save, now) {
     }
 
     function schedule() {
-        timer = setTimeout(() => {
+        timer = window.setTimeout(() => {
             wake();
             schedule();
         }, document.hidden ? 1000 : TICK_MS);

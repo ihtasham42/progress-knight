@@ -1,6 +1,11 @@
-import { evilGain } from '../game/engine.js';
+import { evilGain, type GameState } from '../game/engine.ts';
 
-export function Amulet({ state, onRebirth }) {
+interface AmuletProps {
+    state: GameState;
+    onRebirth: (embraceEvil: boolean) => void;
+}
+
+export function Amulet({ state, onRebirth }: AmuletProps) {
     const { unlocked } = state;
     return (
         <ul>
