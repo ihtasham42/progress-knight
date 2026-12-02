@@ -64,9 +64,8 @@ export function App() {
                         lg:static lg:col-start-2 lg:row-start-1" aria-label="Game sections">
                         {sections.filter(([, , unlock]) => !unlock || game.state.unlocked[unlock]).map(([label, Icon]) =>
                             <Button key={label} aria-current={section === label ? 'page' : undefined}
-                                variant="ghost"
-                                className={'h-12 min-w-0 flex-1 flex-col gap-1 border border-transparent px-1 text-xs sm:h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm' +
-                                    (section === label ? ' border-progress-selected-edge bg-progress-selected-track text-white hover:bg-progress-selected-track/90 hover:text-white dark:hover:bg-progress-selected-track/90' : '') +
+                                variant={section === label ? 'default' : 'ghost'}
+                                className={'h-12 min-w-0 flex-1 flex-col gap-1 px-1 text-xs sm:h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm' +
                                     (label === 'Settings' ? ' sm:ml-auto' : '')}
                                 onClick={() => setSection(label)}><Icon aria-hidden="true" />{label}</Button>)}
                     </nav>

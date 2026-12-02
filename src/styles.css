@@ -22,8 +22,6 @@
     --color-progress-track: var(--progress-track);
     --color-progress-fill: var(--progress-fill);
     --color-progress-active: var(--progress-active);
-    --color-progress-selected-track: var(--progress-selected-track);
-    --color-progress-selected-edge: var(--progress-selected-edge);
     --color-income: var(--income);
     --color-net: var(--net);
     --color-happiness: var(--happiness);
@@ -46,9 +44,7 @@
     --ring: #436e8a;
     --progress-track: #0c65ad;
     --progress-fill: #2e94e7;
-    --progress-active: #8b5c16;
-    --progress-selected-track: #59401b;
-    --progress-selected-edge: #e6b852;
+    --progress-active: #ffa500;
     --income: #166534;
     --net: #0369a1;
     --happiness: #145daf;
@@ -71,9 +67,6 @@
     --income: #86efac;
     --net: #7dd3fc;
     --happiness: #93c5fd;
-    --progress-active: #976521;
-    --progress-selected-track: #483315;
-    --progress-selected-edge: #dfb35b;
 }
 
 @layer base {
@@ -93,12 +86,33 @@
 
 @layer components {
     .task-progress-fill {
+        --progress-tween: 850ms ease-out;
         transform: scaleX(var(--fill-ratio));
+        transition: transform var(--progress-tween);
     }
 
-    @starting-style {
-        .task-progress-fill {
+    .task-progress-rollover {
+        animation: progress-rollover var(--progress-tween);
+    }
+
+    @keyframes progress-rollover {
+        from {
             transform: scaleX(0);
+        }
+    }
+
+    .task-progress-label {
+        text-shadow: 0 1px 2px rgb(0 0 0 / 95%), 0 0 2px rgb(0 0 0 / 70%);
+    }
+
+    .task-progress-label svg {
+        filter: drop-shadow(0 1px 1px rgb(0 0 0 / 85%));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .task-progress-fill {
+            animation: none;
+            transition: none;
         }
     }
 

@@ -16,6 +16,7 @@ function shopGroups<Id extends ItemId>(accept: (id: ItemId) => id is Id) {
         .filter(({ ids }) => ids.length > 0);
 }
 
+const shopControl = 'size-5 shrink-0 data-[state=checked]:border-yellow-600 dark:data-[state=checked]:border-yellow-400';
 const housing = shopGroups(isProperty);
 const equipment = shopGroups((id): id is MiscId => !isProperty(id));
 
@@ -75,7 +76,8 @@ export function Shop({ game }: { game: GameView }) {
                     if (entry) game.selectProperty(entry);
                 }}>
                 <Listings groups={housing} game={game} control={(id, inputId, disabled) =>
-                    <RadioGroupItem value={id} id={inputId} disabled={disabled} className="size-5 shrink-0" />} />
+                    <RadioGroupItem value={id} id={inputId} disabled={disabled}
+                        className={shopControl + ' data-[state=checked]:text-yellow-600 dark:data-[state=checked]:text-yellow-400 [&_[data-slot=radio-group-indicator]_svg]:fill-current'} />} />
             </RadioGroup>
         </section>
         <section aria-labelledby="gear-heading">
@@ -84,7 +86,8 @@ export function Shop({ game }: { game: GameView }) {
             <div className="space-y-2">
                 <Listings groups={equipment} game={game} control={(id, inputId, disabled, active) =>
                     <Checkbox id={inputId} checked={active} disabled={disabled}
-                        className="size-5 shrink-0" onCheckedChange={() => game.toggleMisc(id)} />} />
+                        className={shopControl + ' data-[state=checked]:bg-yellow-400 data-[state=checked]:text-yellow-950 dark:data-[state=checked]:bg-yellow-400'}
+                        onCheckedChange={() => game.toggleMisc(id)} />} />
             </div>
         </section>
     </div>;

@@ -52,7 +52,13 @@ export const linear = (perLevel: number) => ({ type: 'linear', perLevel } as con
 export const logarithmic = (base: number, divisor = 1, minimum = 0) =>
     ({ type: 'logarithmic', base, divisor, minimum } as const);
 
+export type SkillIcon =
+    | 'focus' | 'gauge' | 'handshake' | 'flower' | 'dumbbell' | 'map' | 'brain'
+    | 'droplet' | 'infinity' | 'timer-reset' | 'heart-pulse' | 'eye' | 'lock' | 'skull'
+    | 'flame' | 'droplets' | 'gem';
+
 export interface SkillDefinition extends ContentDefinition {
+    icon?: SkillIcon;
     maxXp: number;
     effect: ReturnType<typeof linear> | ReturnType<typeof logarithmic>;
     description: string;

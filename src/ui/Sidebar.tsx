@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Hourglass, Pause, Play } from 'lucide-react';
+import { ChevronDown, Hourglass, Pause, Play } from 'lucide-react';
 import { displayName } from '../game/catalog.ts';
 import { ageInYears, expense, happiness, income, lifespan, timeWarpMultiplier, xpRequired } from '../game/engine.ts';
 import { DAYS_PER_YEAR, trainingFor } from '../game/state.ts';
@@ -27,16 +27,31 @@ export function Sidebar({ game }: { game: GameView }) {
                 <div className="flex items-center gap-1.5 text-base lg:text-lg"><Hourglass className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />Age {years} Day {Math.floor(life.days - years * DAYS_PER_YEAR)}</div>
                 <div className="text-sm text-muted-foreground">Lifespan: {ageInYears(lastDay)} years</div>
             </div>
-            <div>
-                <div className="text-base lg:text-lg"><Coins value={life.coins} /></div>
-                <div className="text-sm text-muted-foreground">Balance (in coins)</div>
-                <ul className="mt-2 space-y-1 text-sm">
-                    <li><span className="text-net">Net/day: </span>
-                        <b className={net > 0 ? 'text-income' : 'text-destructive'}>{net > 0 ? '+' : net < 0 ? '-' : ''}</b>
-                        <Coins value={Math.abs(net)} /></li>
-                    <li><span className="text-income">Income/day: </span><Coins value={earned} /></li>
-                    <li><span className="text-destructive">Expense/day: </span><Coins value={spent} /></li>
-                </ul>
+            <div className="min-w-0 space-y-1.5">
+                <div>
+                    <div className="text-xs text-muted-foreground">Balance</div>
+                    <div className="text-base lg:text-lg"><Coins value={life.coins} /></div>
+                </div>
+                <details className="group rounded-md border bg-background/40">
+                    <summary className="grid min-h-10 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-md px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                        <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 text-sm">
+                            <span className="font-medium">Net / day</span>
+                            <span>
+                                <b className={net > 0 ? 'text-income' : 'text-destructive'}>{net > 0 ? '+' : net < 0 ? '−' : ''}</b>
+                                <Coins value={Math.abs(net)} />
+                            </span>
+                        </span>
+                        <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                    </summary>
+                    <dl className="space-y-1 border-t px-2 py-1.5 text-sm">
+                        <div className="flex flex-wrap justify-between gap-x-2">
+                            <dt className="text-muted-foreground">Income</dt><dd><Coins value={earned} /></dd>
+                        </div>
+                        <div className="flex flex-wrap justify-between gap-x-2">
+                            <dt className="text-muted-foreground">Expenses</dt><dd><Coins value={spent} /></dd>
+                        </div>
+                    </dl>
+                </details>
             </div>
             <div className="col-span-2 flex flex-wrap items-center gap-3 lg:flex-nowrap">
                 <Button variant="outline" id="pauseButton" onClick={game.togglePause} className="h-10 lg:h-9">
