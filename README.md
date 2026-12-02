@@ -34,7 +34,7 @@ The production build runs the strict TypeScript checks before Vite bundles the g
 
 ### Existing saves
 
-On the same browser origin, Progress Knight reads the original `gameDataSave` entry and writes the upgraded save to `progressKnight.save`. The original entry is retained. On another origin, use **Settings → Export** in the original game and **Settings → Import** in the new game. The game imports the original export and both versioned formats.
+On the same browser origin, Progress Knight reads the original `gameDataSave` entry and writes the upgraded save to `progressKnight.save`. The original entry is retained. On another origin, use **Settings → Export** in the original game and **Settings → Import** in the new game. The game imports the original export and both versioned formats. Settings supports copying save codes and downloading or opening a save file.
 
 Open tabs use elapsed time to catch up when the browser delays background timers. Progress resumes from the saved state when the game is reopened.
 
@@ -64,3 +64,5 @@ For example, add this entry to the skills catalog to grant military XP after rea
 ### UI components
 
 Shared controls live in `src/components/ui/` and use shadcn/ui. Theme colors live in `src/styles.css`. Add components with `npx shadcn@4.23.1 add <component>`.
+
+The header helmet is based on the published [Progress Knight cover](https://www.crazygames.com/game/progress-knight). The Discord symbol comes from the [Discord brand kit](https://discord.com/branding). Interface and coin icons use [Lucide](https://lucide.dev/).

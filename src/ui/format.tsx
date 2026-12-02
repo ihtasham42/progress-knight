@@ -1,3 +1,5 @@
+import { Coins as CoinsIcon } from 'lucide-react';
+
 const suffixes = ['', 'k', 'M', 'B', 'T', 'q', 'Q', 'Sx', 'Sp', 'Oc'];
 const denominations = [
     ['p', 1000000, '#79b9c7'],
@@ -14,10 +16,14 @@ export function formatNumber(value: number) {
 
 export function Coins({ value }: { value: number }) {
     let remaining = Math.floor(value);
-    return denominations.map(([unit, size, color]) => {
+    const amounts = denominations.map(([unit, size, color]) => {
         const amount = Math.floor(remaining / size);
         remaining %= size;
         if (!amount && (unit !== 'c' || remaining === 0 && value >= 1)) return null;
         return <span key={unit} style={{ color }}>{formatNumber(amount)}{unit}{unit !== 'c' && ' '}</span>;
     });
+    return <span className="whitespace-nowrap">
+        <CoinsIcon aria-hidden="true" className="mb-0.5 mr-1 inline size-[0.9em] align-middle text-amber-600 dark:text-amber-400" />
+        {amounts}
+    </span>;
 }

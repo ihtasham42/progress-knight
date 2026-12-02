@@ -1,0 +1,37 @@
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from 'cn';
+import { descriptionFor, type TaskId } from '../game/catalog.ts';
+
+interface ProgressBarProps {
+    id: TaskId;
+    label: string;
+    level: number;
+    progress: number;
+    active: boolean;
+    onClick?: () => void;
+}
+
+export function ProgressBar({ id, label, level, progress, active, onClick }: ProgressBarProps) {
+    const percent = Math.max(0, Math.min(100, progress));
+    const fill = <>
+        <span key={id + ':' + level} data-slot="progress-fill" aria-hidden="true"
+            className={cn('absolute inset-0 origin-left transition-transform duration-450 ease-linear motion-reduce:transition-none',
+                active ? 'bg-progress-active' : 'bg-progress-fill')}
+            style={{ transform: 'scaleX(' + percent / 100 + ')' }} />
+        <span className="relative z-1 truncate px-2 text-shadow-[0_1px_2px_#000]">{label}</span>
+    </>;
+    if (!onClick) return <div role="progressbar" aria-label={label} aria-valuenow={Math.round(percent)}
+        className="relative flex h-8 w-full items-center overflow-hidden rounded-sm bg-progress-track text-sm text-white">
+        {fill}
+    </div>;
+    return <Tooltip>
+        <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" onClick={onClick} aria-label={label} aria-pressed={active}
+                className="relative h-10 w-full min-w-0 justify-start overflow-hidden rounded-sm bg-progress-track p-0 text-white hover:bg-progress-track/85 hover:text-white md:h-8 md:w-44 dark:hover:bg-progress-track/85">
+                {fill}
+            </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right" sideOffset={8} className="hidden max-w-60 md:block">{descriptionFor(id)}</TooltipContent>
+    </Tooltip>;
+}
