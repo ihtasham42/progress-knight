@@ -1,37 +1,17 @@
 import {
     itemBaseData, jobBaseData, jobCategories, permanentUnlocks, requirementIds, requirements,
-    skillBaseData, skillCategories, skillIds, taskIds,
-    type ItemId, type JobId, type MiscId, type PropertyId, type RequirementId, type SkillId, type TaskId,
+    skillBaseData, skillIds, taskIds,
+    type ItemId, type JobId, type RequirementId, type SkillId, type TaskId,
 } from './catalog.ts';
+import { globalMultiplier, incomeMultiplier, xpMultiplier } from './modifiers.ts';
+import { bestLevelFor, DAYS_PER_YEAR, newGame, trainingFor, type GameState } from './state.ts';
+
+export { isItemActive, skillEffect } from './modifiers.ts';
 
 export const TICK_MS = 50;
-export const DAYS_PER_YEAR = 365;
 const updatesPerSecond = 1000 / TICK_MS;
-const startingAge = 14 * DAYS_PER_YEAR;
 const baseLifespan = 70 * DAYS_PER_YEAR;
 const taskData = { ...jobBaseData, ...skillBaseData };
-
-interface TaskProgress {
-    level: number;
-    maxLevel: number;
-    xp: number;
-}
-
-export interface GameState {
-    coins: number;
-    days: number;
-    evil: number;
-    paused: boolean;
-    timeWarpingEnabled: boolean;
-    rebirthOneCount: number;
-    rebirthTwoCount: number;
-    currentJob: JobId;
-    currentSkill: SkillId;
-    currentProperty: PropertyId;
-    currentMisc: MiscId[];
-    tasks: Record<TaskId, TaskProgress>;
-    unlocked: Partial<Record<RequirementId, true>>;
-}
 
 interface TickOptions {
     autoPromote?: boolean;
@@ -39,58 +19,20 @@ interface TickOptions {
     autoSkill?: SkillId;
 }
 
-export function newGame(): GameState {
-    return {
-        coins: 0,
-        days: startingAge,
-        evil: 0,
-        paused: false,
-        timeWarpingEnabled: true,
-        rebirthOneCount: 0,
-        rebirthTwoCount: 0,
-        currentJob: 'Beggar',
-        currentSkill: 'Concentration',
-        currentProperty: 'Homeless',
-        currentMisc: [],
-        tasks: Object.fromEntries(taskIds.map((id) => [id, { level: 0, maxLevel: 0, xp: 0 }])) as GameState['tasks'],
-        unlocked: {},
-    };
-}
-
-export function skillEffect(state: GameState, id: SkillId) {
-    const { level } = state.tasks[id];
-    switch (id) {
-        case 'Bargaining':
-        case 'Intimidation':
-            return Math.max(0.1, 1 - Math.log(level + 1) / Math.log(7) / 10);
-        case 'Time warping':
-            return 1 + Math.log(level + 1) / Math.log(13);
-        case 'Immortality':
-            return 1 + Math.log(level + 1) / Math.log(33);
-        default:
-            return 1 + skillBaseData[id].effect * level;
-    }
-}
-
-export function isItemActive(state: GameState, id: ItemId) {
-    return state.currentProperty === id || state.currentMisc.some((item) => item === id);
-}
-
-function itemEffect(state: GameState, id: ItemId) {
-    return isItemActive(state, id) ? itemBaseData[id].effect : 1;
-}
-
 export function happiness(state: GameState) {
-    return skillEffect(state, 'Meditation') * itemEffect(state, 'Butler') *
-        itemEffect(state, state.currentProperty);
+    return globalMultiplier(state, 'happiness');
 }
 
 export function evilGain(state: GameState) {
-    return skillEffect(state, 'Evil control') * skillEffect(state, 'Blood meditation');
+    return globalMultiplier(state, 'evilGain');
 }
 
 export function lifespan(state: GameState) {
-    return baseLifespan * skillEffect(state, 'Immortality') * skillEffect(state, 'Super immortality');
+    return globalMultiplier(state, 'lifespan', baseLifespan);
+}
+
+export function timeWarpMultiplier(state: GameState) {
+    return globalMultiplier(state, 'timeWarp');
 }
 
 export function ageInYears(days: number) {
@@ -98,55 +40,28 @@ export function ageInYears(days: number) {
 }
 
 export function xpRequired(state: GameState, id: TaskId) {
-    const { level } = state.tasks[id];
+    const { level } = trainingFor(state, id);
     return Math.round(taskData[id].maxXp * (level + 1) * Math.pow(1.01, level));
 }
 
 export function xpGain(state: GameState, id: TaskId) {
-    let multiplier = (1 + state.tasks[id].maxLevel / 10) * happiness(state) *
-        skillEffect(state, 'Dark influence') * skillEffect(state, 'Demon training');
-
-    if (Object.hasOwn(jobBaseData, id)) {
-        multiplier *= skillEffect(state, 'Productivity');
-        multiplier *= itemEffect(state, 'Personal squire');
-    } else {
-        multiplier *= skillEffect(state, 'Concentration');
-        multiplier *= itemEffect(state, 'Book');
-        multiplier *= itemEffect(state, 'Study desk');
-        multiplier *= itemEffect(state, 'Library');
-    }
-
-    if (jobCategories.Military.some((member) => member === id)) {
-        multiplier *= skillEffect(state, 'Battle tactics');
-        multiplier *= itemEffect(state, 'Steel longsword');
-    } else if (id === 'Strength') {
-        multiplier *= skillEffect(state, 'Muscle memory');
-        multiplier *= itemEffect(state, 'Dumbbells');
-    } else if (skillCategories.Magic.some((member) => member === id)) {
-        multiplier *= itemEffect(state, 'Sapphire charm');
-    } else if (jobCategories['The Arcane Association'].some((member) => member === id)) {
-        multiplier *= skillEffect(state, 'Mana control');
-    } else if (skillCategories['Dark magic'].some((member) => member === id)) {
-        multiplier *= state.evil;
-    }
-    return Math.round(10 * multiplier);
+    const initial = (1 + bestLevelFor(state, id) / 10) * happiness(state);
+    return Math.round(10 * xpMultiplier(state, id, initial));
 }
 
-export function income(state: GameState, id: JobId = state.currentJob) {
-    let multiplier = (1 + Math.log10(state.tasks[id].level + 1)) * skillEffect(state, "Demon's wealth");
-    if (jobCategories.Military.some((member) => member === id)) multiplier *= skillEffect(state, 'Strength');
-    return Math.round(jobBaseData[id].income * multiplier);
+export function income(state: GameState, id: JobId = state.life.job) {
+    const initial = 1 + Math.log10(trainingFor(state, id).level + 1);
+    return Math.round(jobBaseData[id].income * incomeMultiplier(state, id, initial));
 }
 
 export function itemExpense(state: GameState, id: ItemId) {
-    return Math.round(itemBaseData[id].expense *
-        (skillEffect(state, 'Bargaining') * skillEffect(state, 'Intimidation')));
+    return Math.round(itemBaseData[id].expense * globalMultiplier(state, 'expense'));
 }
 
 export function expense(state: GameState) {
-    return state.currentMisc.reduce(
+    return state.life.items.reduce(
         (total, id) => total + itemExpense(state, id),
-        itemExpense(state, state.currentProperty),
+        itemExpense(state, state.life.property),
     );
 }
 
@@ -155,13 +70,13 @@ export function meetsRequirement(state: GameState, id: RequirementId) {
     if (!rule || state.unlocked[id]) return true;
     switch (rule.type) {
         case 'age':
-            return ageInYears(state.days) >= rule.value;
+            return ageInYears(state.life.days) >= rule.value;
         case 'evil':
-            return state.evil >= rule.value;
+            return state.legacy.evil >= rule.value;
         case 'coins':
-            return state.coins >= rule.value;
+            return state.life.coins >= rule.value;
         case 'task':
-            return rule.levels.every(([task, level]) => state.tasks[task].level >= level);
+            return rule.levels.every(([task, level]) => trainingFor(state, task).level >= level);
     }
 }
 
@@ -175,26 +90,29 @@ export function nextAutoSkill(state: GameState, skippedSkills: readonly SkillId[
     let lowest: SkillId | undefined;
     for (const id of skillIds) {
         if (!meetsRequirement(state, id) || skippedSkills.includes(id)) continue;
-        if (!lowest || state.tasks[id].level < state.tasks[lowest].level) lowest = id;
+        if (!lowest || trainingFor(state, id).level < trainingFor(state, lowest).level) lowest = id;
     }
     return lowest;
 }
 
 function nextJob(state: GameState) {
-    const path = Object.values(jobCategories).find((ids) => ids.includes(state.currentJob));
-    const next = path?.[path.indexOf(state.currentJob) + 1];
-    return next && meetsRequirement(state, next) ? next : state.currentJob;
+    const path = jobCategories[jobBaseData[state.life.job].category];
+    const next = path[path.indexOf(state.life.job) + 1];
+    return next && meetsRequirement(state, next) ? next : state.life.job;
 }
 
 function speed(state: GameState) {
-    return state.paused || state.days >= lifespan(state) ? 0 :
-        4 * (state.timeWarpingEnabled ? skillEffect(state, 'Time warping') : 1);
+    return state.settings.paused || state.life.days >= lifespan(state) ? 0 :
+        4 * (state.settings.timeWarp ? timeWarpMultiplier(state) : 1);
 }
 
 function train(state: GameState, id: TaskId, rate: number) {
     if (rate === 0) return;
-    const task = { ...state.tasks[id], xp: state.tasks[id].xp + xpGain(state, id) * rate / updatesPerSecond };
-    state.tasks[id] = task;
+    const current = trainingFor(state, id);
+    const xp = current.xp + xpGain(state, id) * rate / updatesPerSecond;
+    if (xp === 0 && current.level === 0) return;
+    const task = { level: current.level, xp };
+    state.life.training[id] = task;
 
     let target = xpRequired(state, id);
     if (task.xp < target) return;
@@ -212,21 +130,21 @@ function train(state: GameState, id: TaskId, rate: number) {
 }
 
 export function tick(previous: GameState, { autoPromote = false, autoLearn = false, autoSkill }: TickOptions = {}) {
-    const state = { ...previous, tasks: { ...previous.tasks } };
-    state.days = Math.min(state.days + speed(state) / updatesPerSecond, lifespan(state));
-    if (autoPromote) state.currentJob = nextJob(state);
-    if (autoLearn && autoSkill) state.currentSkill = autoSkill;
+    const state: GameState = { ...previous, life: { ...previous.life, training: { ...previous.life.training } } };
+    state.life.days = Math.min(state.life.days + speed(state) / updatesPerSecond, lifespan(state));
+    if (autoPromote) state.life.job = nextJob(state);
+    if (autoLearn && autoSkill) state.life.skill = autoSkill;
 
-    train(state, state.currentJob, speed(state));
-    state.coins += income(state) * speed(state) / updatesPerSecond;
-    train(state, state.currentSkill, speed(state));
-    state.coins -= expense(state) * speed(state) / updatesPerSecond;
-    if (state.coins < 0) {
-        state.coins = 0;
-        state.currentProperty = 'Homeless';
-        state.currentMisc = [];
+    train(state, state.life.job, speed(state));
+    state.life.coins += income(state) * speed(state) / updatesPerSecond;
+    train(state, state.life.skill, speed(state));
+    state.life.coins -= expense(state) * speed(state) / updatesPerSecond;
+    if (state.life.coins < 0) {
+        state.life.coins = 0;
+        state.life.property = 'Homeless';
+        state.life.items = [];
     }
-    state.days = Math.min(state.days, lifespan(state));
+    state.life.days = Math.min(state.life.days, lifespan(state));
     return updateUnlocks(state);
 }
 
@@ -234,17 +152,20 @@ export function rebirth(state: GameState, embraceEvil: boolean) {
     const rule = embraceEvil ? 'Rebirth note 3' : 'Rebirth note 2';
     if (!meetsRequirement(state, rule)) return state;
     const fresh = newGame();
-    for (const id of taskIds) {
-        const { level, maxLevel } = state.tasks[id];
-        fresh.tasks[id].maxLevel = embraceEvil ? 0 : Math.max(level, maxLevel);
+    if (!embraceEvil) {
+        for (const id of taskIds) {
+            const best = Math.max(trainingFor(state, id).level, bestLevelFor(state, id));
+            if (best > 0) fresh.legacy.bestLevels[id] = best;
+        }
     }
     fresh.unlocked = Object.fromEntries(
         permanentUnlocks.filter((id) => state.unlocked[id]).map((id) => [id, true]),
     );
-    fresh.paused = state.paused;
-    fresh.timeWarpingEnabled = state.timeWarpingEnabled;
-    fresh.rebirthOneCount = state.rebirthOneCount + Number(!embraceEvil);
-    fresh.rebirthTwoCount = state.rebirthTwoCount + Number(embraceEvil);
-    fresh.evil = state.evil + (embraceEvil ? evilGain(state) : 0);
+    fresh.settings = state.settings;
+    fresh.legacy.rebirths = {
+        eye: state.legacy.rebirths.eye + Number(!embraceEvil),
+        evil: state.legacy.rebirths.evil + Number(embraceEvil),
+    };
+    fresh.legacy.evil = state.legacy.evil + (embraceEvil ? evilGain(state) : 0);
     return updateUnlocks(fresh);
 }

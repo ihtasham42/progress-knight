@@ -6,6 +6,7 @@
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"] },
     "strict": true,
     "noEmit": true,
     "noUnusedLocals": true,

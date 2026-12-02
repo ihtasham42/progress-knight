@@ -1,9 +1,7 @@
-import { itemCategories, jobIds, requirementIds, requirements, skillIds, taskIds } from './catalog.ts';
-import { newGame, type GameState } from './engine.ts';
+import { currentId, equipmentIds, jobIds, previousId, propertyIds, requirementIds, requirements, skillIds, taskIds } from './catalog.ts';
+import type { GameState } from './state.ts';
 
-export const SAVE_VERSION = 1;
-
-const renamedJob = { from: 'Divine wizard', to: 'Master wizard' };
+export const SAVE_VERSION = 2;
 
 function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -29,12 +27,13 @@ function selection<Id extends string>(id: unknown, ids: readonly Id[], field: st
 
 function legacyId(entity: unknown) {
     const id = record(entity) ? entity.name : entity;
-    return id === renamedJob.from ? renamedJob.to : id;
+    return typeof id === 'string' ? currentId(id) : id;
 }
 
 function legacyEntry(entries: Record<string, unknown>, id: string) {
     if (Object.hasOwn(entries, id)) return entries[id];
-    if (id === renamedJob.to) return entries[renamedJob.from];
+    const previous = previousId(id);
+    if (previous) return entries[previous];
 }
 
 function upgradeLegacy(raw: Record<string, unknown>) {
@@ -51,11 +50,11 @@ function upgradeLegacy(raw: Record<string, unknown>) {
     const unlocked: Record<string, true> = {};
     for (const id of requirementIds) {
         const old = legacyEntry(raw.requirements, id);
-        if (record(old) && old.type === requirements[id].type && old.completed === true) unlocked[id] = true;
+        if (record(old) && old.type === requirements[id]?.type && old.completed === true) unlocked[id] = true;
     }
 
     return {
-        version: SAVE_VERSION,
+        version: 1,
         coins: raw.coins,
         days: raw.days,
         evil: raw.evil ?? 0,
@@ -72,51 +71,109 @@ function upgradeLegacy(raw: Record<string, unknown>) {
     };
 }
 
-export function migrateSave(raw: unknown): GameState {
-    if (!record(raw)) invalid('save');
-    const data = Object.hasOwn(raw, 'version') ? raw : upgradeLegacy(raw);
-    if (data.version !== SAVE_VERSION) throw new Error('This save version is unsupported.');
-    if (!record(data.tasks) || !record(data.unlocked) || !Object.hasOwn(data.tasks, 'Beggar')) invalid('progress');
-    if (!Array.isArray(data.currentMisc)) invalid('active items');
+function fields(value: unknown, name: string) {
+    return record(value) ? value : invalid(name);
+}
 
-    const state = {
-        ...newGame(),
-        coins: number(data.coins, 'coins'),
-        days: number(data.days, 'age'),
-        evil: number(data.evil, 'evil'),
-        rebirthOneCount: number(data.rebirthOneCount, 'first rebirth count', true),
-        rebirthTwoCount: number(data.rebirthTwoCount, 'second rebirth count', true),
-        paused: boolean(data.paused, 'pause'),
-        timeWarpingEnabled: boolean(data.timeWarpingEnabled, 'time warp'),
-        currentJob: selection(data.currentJob, jobIds, 'active job'),
-        currentSkill: selection(data.currentSkill, skillIds, 'active skill'),
-        currentProperty: selection(data.currentProperty, itemCategories.Properties, 'active property'),
-        currentMisc: [...new Set(data.currentMisc.map((id) => selection(id, itemCategories.Misc, 'active item')))],
+function upgradeVersionOne(data: Record<string, unknown>) {
+    const oldTasks = fields(data.tasks, 'tasks');
+    if (!Object.hasOwn(oldTasks, 'Beggar')) invalid('progress');
+    const training: Record<string, unknown> = {};
+    const bestLevels: Record<string, unknown> = {};
+    for (const id of taskIds) {
+        if (!Object.hasOwn(oldTasks, id)) continue;
+        const old = fields(oldTasks[id], id);
+        training[id] = { level: old.level, xp: old.xp };
+        bestLevels[id] = old.maxLevel;
+    }
+    return {
+        life: {
+            coins: data.coins, days: data.days, job: data.currentJob, skill: data.currentSkill,
+            property: data.currentProperty, items: data.currentMisc, training,
+        },
+        legacy: {
+            evil: data.evil, rebirths: { eye: data.rebirthOneCount, evil: data.rebirthTwoCount }, bestLevels,
+        },
+        settings: { paused: data.paused, timeWarp: data.timeWarpingEnabled },
+        unlocked: data.unlocked,
+    };
+}
+
+function decodeProgress(progress: unknown): GameState {
+    const data = fields(progress, 'progress');
+    const life = fields(data.life, 'life');
+    const legacy = fields(data.legacy, 'rebirth history');
+    const rebirths = fields(legacy.rebirths, 'rebirth counts');
+    const settings = fields(data.settings, 'settings');
+    const unlocked = fields(data.unlocked, 'unlocks');
+    const training = fields(life.training, 'training');
+    const bestLevels = fields(legacy.bestLevels, 'best levels');
+    if (!Array.isArray(life.items)) invalid('active items');
+
+    const state: GameState = {
+        life: {
+            coins: number(life.coins, 'coins'),
+            days: number(life.days, 'age'),
+            job: selection(life.job, jobIds, 'active job'),
+            skill: selection(life.skill, skillIds, 'active skill'),
+            property: selection(life.property, propertyIds, 'active property'),
+            items: [...new Set(life.items.map((id) => selection(id, equipmentIds, 'active item')))],
+            training: {},
+        },
+        legacy: {
+            evil: number(legacy.evil, 'evil'),
+            rebirths: {
+                eye: number(rebirths.eye, 'first rebirth count', true),
+                evil: number(rebirths.evil, 'second rebirth count', true),
+            },
+            bestLevels: {},
+        },
+        settings: {
+            paused: boolean(settings.paused, 'pause'),
+            timeWarp: boolean(settings.timeWarp, 'time warp'),
+        },
+        unlocked: {},
     };
 
     for (const id of taskIds) {
-        if (!Object.hasOwn(data.tasks, id)) continue;
-        const task = data.tasks[id];
-        if (!record(task)) invalid(id);
-        state.tasks[id] = {
-            level: number(task.level, id + ' level', true),
-            maxLevel: number(task.maxLevel, id + ' max level', true),
-            xp: number(task.xp, id + ' XP'),
-        };
+        if (Object.hasOwn(training, id)) {
+            const entry = fields(training[id], id);
+            const level = number(entry.level, id + ' level', true);
+            const xp = number(entry.xp, id + ' XP');
+            if (level > 0 || xp > 0) state.life.training[id] = { level, xp };
+        }
+        if (Object.hasOwn(bestLevels, id)) {
+            const level = number(bestLevels[id], id + ' best level', true);
+            if (level > 0) state.legacy.bestLevels[id] = level;
+        }
     }
     for (const id of requirementIds) {
-        if (data.unlocked[id] === true) state.unlocked[id] = true;
+        if (unlocked[id] === true) state.unlocked[id] = true;
     }
     return state;
 }
 
+export function migrateSave(raw: unknown): GameState {
+    const data = fields(raw, 'save');
+    switch (data.version) {
+        case undefined: return decodeProgress(upgradeVersionOne(upgradeLegacy(data)));
+        case 1: return decodeProgress(upgradeVersionOne(data));
+        case SAVE_VERSION: return decodeProgress(data.progress);
+        default: throw new Error('This save version is unsupported.');
+    }
+}
+
 export function serializeSave(state: GameState) {
-    return JSON.stringify({ version: SAVE_VERSION, ...state });
+    return JSON.stringify({ version: SAVE_VERSION, progress: state });
+}
+
+export function readSave(text: string) {
+    const data: unknown = JSON.parse(text);
+    return { state: migrateSave(data), needsUpgrade: record(data) && data.version !== SAVE_VERSION };
 }
 
 export function deserializeSave(text: string) {
-    const data: unknown = JSON.parse(text);
-    return migrateSave(data);
+    return readSave(text).state;
 }
 
 export function exportSave(state: GameState) {

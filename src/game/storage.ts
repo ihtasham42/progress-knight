@@ -1,5 +1,5 @@
-import type { GameState } from './engine.ts';
-import { deserializeSave, serializeSave } from './save.ts';
+import type { GameState } from './state.ts';
+import { deserializeSave, readSave, serializeSave } from './save.ts';
 
 export const SAVE_KEY = 'progressKnight.save';
 export const LEGACY_KEY = 'gameDataSave';
@@ -7,7 +7,7 @@ export const LEGACY_KEY = 'gameDataSave';
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 type LoadedSave =
-    | { source: 'current' | 'legacy'; state: GameState; error?: never }
+    | { source: 'current' | 'upgrade'; state: GameState; error?: never }
     | { source: 'empty'; state?: never; error?: never }
     | { source: 'unreadable'; state?: never; error: string };
 
@@ -19,11 +19,12 @@ export function openSave(storage: SaveStorage) {
     try {
         originalText = storage.getItem(SAVE_KEY);
         if (originalText !== null) {
-            persisted = deserializeSave(originalText);
-            initial = { source: 'current', state: persisted };
+            const { state, needsUpgrade } = readSave(originalText);
+            if (!needsUpgrade) persisted = state;
+            initial = { source: needsUpgrade ? 'upgrade' : 'current', state };
         } else {
             const legacy = storage.getItem(LEGACY_KEY);
-            if (legacy !== null) initial = { source: 'legacy', state: deserializeSave(legacy) };
+            if (legacy !== null) initial = { source: 'upgrade', state: deserializeSave(legacy) };
         }
     } catch (error) {
         initial = { source: 'unreadable', error: error instanceof Error ? error.message : String(error) };

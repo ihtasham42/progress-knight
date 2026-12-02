@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-progress-track: var(--progress-track);
+    --color-progress-fill: var(--progress-fill);
+    --color-progress-active: var(--progress-active);
+    --color-income: var(--income);
+    --color-net: var(--net);
+    --color-happiness: var(--happiness);
+}
+
+:root {
+    color-scheme: light;
+    --background: #f3f3f3;
+    --foreground: #1f1f1f;
+    --card: #fff;
+    --primary: #425b6a;
+    --primary-foreground: #fff;
+    --secondary: #e5eaf0;
+    --muted: #eaedf0;
+    --muted-foreground: #5d6570;
+    --accent: #e5eaf0;
+    --destructive: #b91c1c;
+    --border: #d1d5db;
+    --input: #8a949f;
+    --ring: #436e8a;
+    --progress-track: #0c65ad;
+    --progress-fill: #2e94e7;
+    --progress-active: #ffa500;
+    --income: #166534;
+    --net: #0369a1;
+    --happiness: #145daf;
+}
+
+.dark {
+    color-scheme: dark;
+    --background: #202020;
+    --foreground: #f9fafb;
+    --card: #2e2e2e;
+    --primary: #466476;
+    --secondary: #39434b;
+    --muted: #34373b;
+    --muted-foreground: #bdc3ca;
+    --accent: #404d57;
+    --destructive: #f87171;
+    --border: #494949;
+    --input: #818a94;
+    --ring: #8fb8d7;
+    --income: #86efac;
+    --net: #7dd3fc;
+    --happiness: #93c5fd;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        @apply cursor-pointer;
+    }
+}

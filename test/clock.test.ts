@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClock } from '../src/game/clock.ts';
-import { newGame, nextAutoSkill, tick, updateUnlocks } from '../src/game/engine.ts';
+import { nextAutoSkill, tick, updateUnlocks } from '../src/game/engine.ts';
+import { newGame } from '../src/game/state.ts';
 import { importSave, serializeSave } from '../src/game/save.ts';
 import { createGameSession } from '../src/game/session.ts';
 import { SAVE_KEY } from '../src/game/storage.ts';
@@ -44,8 +45,8 @@ test('the elapsed clock consumes complete ticks once and starts fresh after page
 
 test('a throttled tab runs the same ticks and automation decisions when it wakes', () => {
     const startingState = newGame();
-    startingState.days = 365 * 20;
-    startingState.tasks.Beggar.level = 10;
+    startingState.life.days = 365 * 20;
+    startingState.life.training.Beggar = { level: 10, xp: 0 };
     const { game, elapse, progress } = fixture(startingState);
     game.configure({ autoPromote: true, autoLearn: true, skippedSkills: ['Concentration'] });
     elapse(7750);
@@ -65,12 +66,12 @@ test('elapsed progress uses the settings that were active before pause and resum
     elapse(1000);
     game.togglePause();
     const paused = progress();
-    assert.equal(paused.paused, true);
-    assert(paused.days > 365 * 14);
+    assert.equal(paused.settings.paused, true);
+    assert(paused.life.days > 365 * 14);
     elapse(60000);
     assert.deepEqual(progress(), paused);
     game.togglePause();
     elapse(100);
     const next = progress();
-    assert.deepEqual(next, tick(tick({ ...paused, paused: false })));
+    assert.deepEqual(next, tick(tick({ ...paused, settings: { ...paused.settings, paused: false } })));
 });

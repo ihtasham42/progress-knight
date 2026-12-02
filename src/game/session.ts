@@ -1,6 +1,7 @@
 import type { JobId, MiscId, PropertyId, SkillId } from './catalog.ts';
 import { createClock, startBrowserClock } from './clock.ts';
-import { lifespan, newGame, nextAutoSkill, rebirth, tick, TICK_MS, updateUnlocks, type GameState } from './engine.ts';
+import { lifespan, nextAutoSkill, rebirth, tick, TICK_MS, updateUnlocks } from './engine.ts';
+import { newGame, type GameState } from './state.ts';
 import { exportSave, importSave } from './save.ts';
 import { openSave, type SaveStorage } from './storage.ts';
 
@@ -42,7 +43,7 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
         const { automation } = snapshot;
         let state = snapshot.state;
         while (ticks > 0) {
-            if (!automation.autoPromote && !automation.autoLearn && (state.paused || state.days === lifespan(state))) {
+            if (!automation.autoPromote && !automation.autoLearn && (state.settings.paused || state.life.days === lifespan(state))) {
                 if (ticks >= ticksToScan) {
                     autoSkill = nextAutoSkill(state, automation.skippedSkills);
                     ticksToScan = ticksPerSecond - (ticks - ticksToScan) % ticksPerSecond;
@@ -99,20 +100,23 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
             return () => { listeners.delete(listener); };
         },
         start() {
-            if (initial.source === 'legacy') persist();
+            if (initial.source === 'upgrade') persist();
             return startBrowserClock(clock, persist, now);
         },
         configure,
-        selectJob: (id: JobId) => change((state) => ({ ...state, currentJob: id })),
-        selectSkill: (id: SkillId) => change((state) => ({ ...state, currentSkill: id })),
-        selectProperty: (id: PropertyId) => change((state) => ({ ...state, currentProperty: id })),
-        togglePause: () => change((state) => ({ ...state, paused: !state.paused })),
-        toggleWarp: () => change((state) => ({ ...state, timeWarpingEnabled: !state.timeWarpingEnabled })),
+        selectJob: (id: JobId) => change((state) => ({ ...state, life: { ...state.life, job: id } })),
+        selectSkill: (id: SkillId) => change((state) => ({ ...state, life: { ...state.life, skill: id } })),
+        selectProperty: (id: PropertyId) => change((state) => ({ ...state, life: { ...state.life, property: id } })),
+        togglePause: () => change((state) => ({ ...state, settings: { ...state.settings, paused: !state.settings.paused } })),
+        toggleWarp: () => change((state) => ({ ...state, settings: { ...state.settings, timeWarp: !state.settings.timeWarp } })),
         toggleMisc: (id: MiscId) => change((state) => ({
             ...state,
-            currentMisc: state.currentMisc.includes(id)
-                ? state.currentMisc.filter((item) => item !== id)
-                : [...state.currentMisc, id],
+            life: {
+                ...state.life,
+                items: state.life.items.includes(id)
+                    ? state.life.items.filter((item) => item !== id)
+                    : [...state.life.items, id],
+            },
         })),
         skipSkill(id: SkillId, skip: boolean) {
             const { skippedSkills } = snapshot.automation;

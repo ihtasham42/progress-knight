@@ -34,8 +34,33 @@ The production build runs the strict TypeScript checks before Vite bundles the g
 
 ### Existing saves
 
-On the same browser origin, Progress Knight reads the original `gameDataSave` entry and writes the upgraded save to `progressKnight.save`. The original entry is retained. On another origin, use **Settings → Export** in the original game and **Settings → Import** in the new game. The new game can import either format.
+On the same browser origin, Progress Knight reads the original `gameDataSave` entry and writes the upgraded save to `progressKnight.save`. The original entry is retained. On another origin, use **Settings → Export** in the original game and **Settings → Import** in the new game. The game imports the original export and both versioned formats.
 
 Open tabs use elapsed time to catch up when the browser delays background timers. Progress resumes from the saved state when the game is reopened.
 
-The versioned save contains player progress, equipped item and task IDs, and completed unlocks. Job and item definitions, descriptions, and unlock rules live in the game catalog.
+Version 2 stores current life, rebirth history, settings, and completed unlocks. Training and best levels are sparse and keyed by stable content IDs. A save created before a new task was added starts that task at level zero.
+
+### Adding content
+
+Add jobs, skills, and items to the corresponding file under `src/game/content/`. The object key is the save ID and `name` is the display label. Keep the ID stable when renaming a label. Add categories in `src/game/catalog.ts`. Jobs promote to the next entry in their category, in declaration order.
+
+Each entry specifies its own unlock rule. Skills and items can apply multipliers to a global stat, a job or skill category, or an individual task. Use `order` when an effect must apply at a particular point in the multiplier sequence. Item `slot` controls whether it occupies the housing slot or can be equipped alongside other items. `savingsDays` sets a shop unlock in multiples of the base daily cost.
+
+For example, add this entry to the skills catalog to grant military XP after reaching Strength level 20:
+
+```ts
+"Drill practice": {
+    name: "Drill practice",
+    category: "Combat",
+    maxXp: 100,
+    effect: linear(0.01),
+    description: "Military xp",
+    tooltip: "Practice formations and drills.",
+    unlock: { requirement: levels(["Strength", 20]) },
+    modifiers: [{ stat: "xp", target: { category: "Military" } }],
+},
+```
+
+### UI components
+
+Shared controls live in `src/components/ui/` and use shadcn/ui. Theme colors live in `src/styles.css`. Add components with `npx shadcn@4.23.1 add <component>`.

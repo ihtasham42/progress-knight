@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { itemBaseData, jobBaseData, requirements, skillBaseData, taskIds } from '../src/game/catalog.ts';
-import { newGame, nextAutoSkill, rebirth, tick, updateUnlocks } from '../src/game/engine.ts';
+import { nextAutoSkill, rebirth, tick, updateUnlocks } from '../src/game/engine.ts';
+import { bestLevelFor, newGame, trainingFor } from '../src/game/state.ts';
 import {
     deserializeSave, exportSave, importSave, migrateSave, serializeSave,
 } from '../src/game/save.ts';
 import { LEGACY_KEY, openSave, SAVE_KEY, type SaveStorage } from '../src/game/storage.ts';
 
 function originalSave() {
-    const state = newGame();
     const definitions = { ...jobBaseData, ...skillBaseData };
     const taskData = Object.fromEntries(taskIds.map(
-        (id) => [id, { ...state.tasks[id], baseData: definitions[id], name: definitions[id].name, xpMultipliers: [null] }],
+        (id) => [id, { level: 0, maxLevel: 0, xp: 0, baseData: definitions[id], name: String(definitions[id].name), xpMultipliers: [null] }],
     ));
     taskData.Knight = { ...taskData.Knight, level: 19, maxLevel: 37, xp: 121.25 };
     return {
@@ -40,14 +40,15 @@ function originalSave() {
 test('migrates original exports, preserving progress and dropping static metadata', () => {
     const legacy = originalSave();
     const migrated = importSave(btoa(JSON.stringify(legacy)));
-    assert.deepEqual(migrated.tasks.Knight, { level: 19, maxLevel: 37, xp: 121.25 });
-    for (const field of ['coins', 'days', 'evil', 'paused', 'timeWarpingEnabled', 'rebirthOneCount', 'rebirthTwoCount'] as const) {
-        assert.equal(migrated[field], legacy[field]);
-    }
-    assert.equal(migrated.currentJob, 'Knight');
-    assert.equal(migrated.currentSkill, 'Time warping');
-    assert.equal(migrated.currentProperty, 'Cottage');
-    assert.deepEqual(migrated.currentMisc, ['Book', 'Steel longsword']);
+    assert.deepEqual(trainingFor(migrated, 'Knight'), { level: 19, xp: 121.25 });
+    assert.equal(bestLevelFor(migrated, 'Knight'), 37);
+    assert.deepEqual(migrated.life, {
+        coins: legacy.coins, days: legacy.days, job: 'Knight', skill: 'Time warping',
+        property: 'Cottage', items: ['Book', 'Steel longsword'], training: { Knight: { level: 19, xp: 121.25 } },
+    });
+    assert.equal(migrated.legacy.evil, legacy.evil);
+    assert.deepEqual(migrated.legacy.rebirths, { eye: legacy.rebirthOneCount, evil: legacy.rebirthTwoCount });
+    assert.deepEqual(migrated.settings, { paused: legacy.paused, timeWarp: legacy.timeWarpingEnabled });
     assert.deepEqual(migrated.unlocked, { Shop: true, Automation: true, 'Quick task display': true, Knight: true });
     assert.deepEqual(importSave(exportSave(migrated)), migrated);
     const serialized = atob(exportSave(migrated));
@@ -67,13 +68,14 @@ test('migrates the earlier Divine wizard release before evil and time warp exist
     legacy.requirements['Divine wizard'] = { type: 'task', completed: true, elements: [], requirements: [] };
 
     const save = migrateSave(legacy);
-    assert.equal(save.currentJob, 'Master wizard');
-    assert.deepEqual(save.tasks['Master wizard'], { level: 12, maxLevel: 30, xp: 101 });
+    assert.equal(save.life.job, 'Master wizard');
+    assert.deepEqual(trainingFor(save, 'Master wizard'), { level: 12, xp: 101 });
+    assert.equal(bestLevelFor(save, 'Master wizard'), 30);
     assert(save.unlocked['Master wizard']);
-    assert.equal(save.evil, 0);
-    assert.equal(save.rebirthTwoCount, 0);
-    assert.equal(save.timeWarpingEnabled, true);
-    assert.deepEqual(save.tasks['Time warping'], { level: 0, maxLevel: 0, xp: 0 });
+    assert.equal(save.legacy.evil, 0);
+    assert.equal(save.legacy.rebirths.evil, 0);
+    assert.equal(save.settings.timeWarp, true);
+    assert.deepEqual(trainingFor(save, 'Time warping'), { level: 0, xp: 0 });
 });
 
 test('autosave migration keeps the original separate and gives versioned progress precedence', () => {
@@ -85,8 +87,9 @@ test('autosave migration keeps the original separate and gives versioned progres
         removeItem: (key) => { data.delete(key); },
     };
     const session = openSave(storage);
-    assert.equal(session.initial.source, 'legacy');
-    const advanced = { ...session.initial.state, coins: 200000 };
+    assert.equal(session.initial.source, 'upgrade');
+    const saved = session.initial.state;
+    const advanced = { ...saved, life: { ...saved.life, coins: 200000 } };
     session.autosave(advanced);
     assert.equal(data.get(LEGACY_KEY), original);
     assert.deepEqual(openSave(storage).initial.state, advanced);
@@ -106,47 +109,48 @@ test('autosave migration keeps the original separate and gives versioned progres
 
 test('ticks retain job and skill XP, promotion, shop expense and bankruptcy order', () => {
     let state = tick(newGame());
-    assert.equal(state.days, 5110.2);
-    assert.equal(state.tasks.Beggar.xp, 2);
-    assert.equal(state.tasks.Concentration.xp, 2);
-    assert.equal(state.coins, 1);
-    state.tasks.Beggar.level = 10;
-    state.currentMisc = ['Book'];
+    assert.equal(state.life.days, 5110.2);
+    assert.equal(trainingFor(state, 'Beggar').xp, 2);
+    assert.equal(trainingFor(state, 'Concentration').xp, 2);
+    assert.equal(state.life.coins, 1);
+    state.life.training.Beggar = { level: 10, xp: 0 };
+    state.life.items = ['Book'];
     state = tick(state, { autoPromote: true, autoLearn: true, autoSkill: 'Strength' });
-    assert.equal(state.currentJob, 'Farmer');
-    assert.equal(state.currentSkill, 'Strength');
-    assert.equal(state.tasks.Farmer.xp, 2);
-    assert.equal(state.tasks.Strength.xp, 3);
-    state.coins = 0;
-    state.currentProperty = 'Grand palace';
+    assert.equal(state.life.job, 'Farmer');
+    assert.equal(state.life.skill, 'Strength');
+    assert.equal(trainingFor(state, 'Farmer').xp, 2);
+    assert.equal(trainingFor(state, 'Strength').xp, 3);
+    state.life.coins = 0;
+    state.life.property = 'Grand palace';
     state = tick(state);
-    assert.equal(state.coins, 0);
-    assert.equal(state.currentProperty, 'Homeless');
-    assert.deepEqual(state.currentMisc, []);
+    assert.equal(state.life.coins, 0);
+    assert.equal(state.life.property, 'Homeless');
+    assert.deepEqual(state.life.items, []);
     assert.equal(nextAutoSkill(state, ['Concentration']), 'Strength');
 });
 
 test('both rebirths preserve their intended unlocks and rewards', () => {
     const state = newGame();
-    state.days = 200 * 365;
-    state.coins = 10000;
-    state.tasks.Beggar.level = 50;
-    state.tasks.Strength.maxLevel = 103;
-    state.tasks['Evil control'].level = 50;
-    state.tasks['Blood meditation'].level = 100;
+    state.life.days = 200 * 365;
+    state.life.coins = 10000;
+    state.life.training.Beggar = { level: 50, xp: 0 };
+    state.legacy.bestLevels.Strength = 103;
+    state.life.training['Evil control'] = { level: 50, xp: 0 };
+    state.life.training['Blood meditation'] = { level: 100, xp: 0 };
     const eligible = updateUnlocks(state);
     const first = rebirth(eligible, false);
-    assert.equal(first.days, 14 * 365);
-    assert.equal(first.coins, 0);
-    assert.deepEqual(first.tasks.Beggar, { level: 0, maxLevel: 50, xp: 0 });
-    assert.equal(first.tasks.Strength.maxLevel, 103);
-    assert.equal(first.rebirthOneCount, 1);
+    assert.equal(first.life.days, 14 * 365);
+    assert.equal(first.life.coins, 0);
+    assert.deepEqual(trainingFor(first, 'Beggar'), { level: 0, xp: 0 });
+    assert.equal(bestLevelFor(first, 'Beggar'), 50);
+    assert.equal(bestLevelFor(first, 'Strength'), 103);
+    assert.equal(first.legacy.rebirths.eye, 1);
     assert(first.unlocked.Shop);
     assert(!first.unlocked['Rebirth tab']);
     const second = rebirth(eligible, true);
-    assert.equal(second.evil, 3);
-    assert.equal(second.rebirthTwoCount, 1);
-    assert(Object.values(second.tasks).every((task) => task.maxLevel === 0));
+    assert.equal(second.legacy.evil, 3);
+    assert.equal(second.legacy.rebirths.evil, 1);
+    assert.deepEqual(second.legacy.bestLevels, {});
     assert(second.unlocked['Dark magic']);
 });
 
@@ -168,9 +172,40 @@ test('unchanged saves are skipped and another tab’s progress is preserved', () =
     session.autosave({ ...session.initial.state });
     assert.equal(writes, 0);
 
-    const otherTab = serializeSave({ ...state, coins: 20 });
+    const otherTab = serializeSave({ ...state, life: { ...state.life, coins: 20 } });
     data.set(SAVE_KEY, otherTab);
-    assert.throws(() => session.autosave({ ...state, coins: 50 }), /another tab/);
+    assert.throws(() => session.autosave({ ...state, life: { ...state.life, coins: 50 } }), /another tab/);
     assert.throws(() => session.replace(state), /another tab/);
     assert.equal(data.get(SAVE_KEY), otherTab);
+});
+
+test('version 1 saves upgrade in place with sparse current training and separate best levels', () => {
+    const old = originalSave();
+    const versionOne = {
+        version: 1,
+        coins: 23.75, days: 7811.125, currentJob: 'Knight', currentSkill: 'Time warping',
+        currentProperty: 'Cottage', currentMisc: ['Book', 'Steel longsword'],
+        evil: 9, rebirthOneCount: 11, rebirthTwoCount: 2, paused: true, timeWarpingEnabled: false,
+        tasks: old.taskData, unlocked: { Shop: true },
+    };
+    const text = JSON.stringify(versionOne);
+    const browser = new Map([[SAVE_KEY, text]]);
+    const repository = openSave({
+        getItem: (key) => browser.get(key) ?? null,
+        setItem: (key, value) => { browser.set(key, value); },
+        removeItem: (key) => { browser.delete(key); },
+    });
+    assert(repository.initial.source === 'upgrade');
+    const save = repository.initial.state;
+    repository.autosave(save);
+    const upgraded = browser.get(SAVE_KEY);
+    assert(upgraded);
+    assert.equal(JSON.parse(upgraded).version, 2);
+    assert.deepEqual(importSave(btoa(text)), save);
+    assert.deepEqual(deserializeSave(upgraded), save);
+    assert.deepEqual(save.life.training, { Knight: { level: 19, xp: 121.25 } });
+    assert.deepEqual(save.legacy.bestLevels, { Knight: 37 });
+    assert.deepEqual(save.settings, { paused: true, timeWarp: false });
+    assert.equal(save.life.days, versionOne.days);
+    assert.equal(save.life.coins, versionOne.coins);
 });
