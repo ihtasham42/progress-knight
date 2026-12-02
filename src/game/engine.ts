@@ -57,7 +57,6 @@ function rebirthXpMultiplier(state: GameState, id: TaskId) {
 export function xpBreakdown(state: GameState, id: TaskId) {
     return {
         base: baseXpPerDay,
-        bestLevel: bestLevelFor(state, id),
         rebirth: rebirthXpMultiplier(state, id),
         happiness: happiness(state),
         happinessSources: happinessModifierDetails(state),

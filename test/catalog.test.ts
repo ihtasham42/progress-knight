@@ -43,7 +43,7 @@ test('category order drives promotion and saves continue to use stable IDs', () 
 test('the XP breakdown reports only the applicable sources and matches earned XP', () => {
     const state = newGame();
     assert.deepEqual(xpBreakdown(state, 'Beggar'), {
-        base: 10, bestLevel: 0, rebirth: 1, happiness: 1, happinessSources: [], modifiers: [], total: 10,
+        base: 10, rebirth: 1, happiness: 1, happinessSources: [], modifiers: [], total: 10,
     });
 
     state.legacy.bestLevels.Squire = 30;

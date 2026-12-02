@@ -38,7 +38,7 @@ export function ProgressBar({ id, label, level, progress, active, onClick }: Pro
     return <Tooltip>
         <TooltipTrigger asChild>
             <Button type="button" variant="ghost" onClick={onClick} aria-label={label} aria-pressed={active}
-                className="relative h-10 min-w-0 flex-1 justify-start overflow-hidden rounded-sm bg-progress-track p-0 text-white hover:bg-progress-track/85 hover:text-white md:h-8 md:max-w-44 dark:hover:bg-progress-track/85">
+                className="relative h-10 w-full min-w-0 justify-start overflow-hidden rounded-sm bg-progress-track p-0 text-white hover:bg-progress-track/85 hover:text-white md:h-8 md:w-44 md:max-w-full dark:hover:bg-progress-track/85">
                 {fill}
             </Button>
         </TooltipTrigger>

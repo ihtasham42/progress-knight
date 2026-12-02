@@ -48,19 +48,22 @@ function TaskRow({ id, game, showMax, showSkip }: {
     return (
         <TableRow role="row" className="task-entry">
             <TableCell role="cell" className="task-action">
-                <div className="flex items-center gap-1">
-                    <ProgressBar label={name} level={level} progress={xp / required * 100} active={id === current}
-                        id={id} onClick={() => job ? game.selectJob(id) : game.selectSkill(id)} />
-                    <EntryDetails id={id} className="size-10 text-muted-foreground md:size-8">
-                        <TaskXpDetails id={id} state={state} />
-                    </EntryDetails>
-                </div>
+                <ProgressBar label={name} level={level} progress={xp / required * 100} active={id === current}
+                    id={id} onClick={() => job ? game.selectJob(id) : game.selectSkill(id)} />
             </TableCell>
             <ValueCell label={columns.level}>{level}</ValueCell>
             <ValueCell label={job ? columns.income : columns.effect}>
                 {job ? <Coins value={income(state, id)} /> : <SkillEffect id={id} game={game} />}
             </ValueCell>
-            <ValueCell label={columns.xp}>{formatNumber(xpGain(state, id))}</ValueCell>
+            <ValueCell label={columns.xp}>
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span>{formatNumber(xpGain(state, id))}</span>
+                    <EntryDetails id={id} triggerLabel={'XP breakdown for ' + name}
+                        className="size-9 text-muted-foreground md:size-7">
+                        <TaskXpDetails id={id} state={state} />
+                    </EntryDetails>
+                </div>
+            </ValueCell>
             <ValueCell label={columns.remaining}>{formatNumber(Math.round(required - xp))}</ValueCell>
             {showMax && <ValueCell label={columns.best}>{bestLevelFor(state, id)}</ValueCell>}
             {!job && showSkip && <ValueCell label={columns.skip}><Checkbox aria-label={'Skip ' + name}
@@ -79,7 +82,7 @@ export function TaskTable({ game, categories }: { game: GameView; categories: Re
     const columnsAfterName: CategoryColumn[] = [
         { label: columns.level, widthClass: 'md:w-14' },
         { label: jobs ? columns.income : columns.effect },
-        { label: columns.xp, widthClass: 'md:w-19' },
+        { label: columns.xp, widthClass: 'md:w-24' },
         { label: columns.remaining, widthClass: 'md:w-23 xl:w-27' },
         ...(showMax ? [{ label: columns.best, widthClass: 'md:w-16' }] : []),
         ...(showSkip ? [{ label: columns.skip, widthClass: 'md:w-17' }] : []),

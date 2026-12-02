@@ -20,7 +20,7 @@ Progress Knight can be played on the following sites:
 
 ### How XP is calculated
 
-Open the **ⓘ** beside any job or skill to see its current XP per day and where it comes from. Every task starts at **10 XP per in-game day**. Multiply that by the task's rebirth bonus, your Happiness, and the skills or equipped items that affect that particular task. Evil also multiplies XP for Dark magic skills. The game rounds the final rate to the nearest whole XP.
+Open the **ⓘ** beside a job or skill's **XP / day** value to see how the rate is calculated. Every task starts at **10 XP per in-game day**. Multiply that by the task's rebirth bonus, your Happiness, and the skills or equipped items that affect that particular task. Evil also multiplies XP for Dark magic skills. The game rounds the final rate to the nearest whole XP.
 
 Your rebirth bonus is **1 + the task's best level ÷ 10**. The Happiness row already includes any factors listed beneath it, such as Meditation and your current housing. Time warping changes how quickly in-game days pass, so a job or skill can gain XP faster in real time while its XP per day stays the same.
 
