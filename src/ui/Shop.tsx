@@ -8,6 +8,7 @@ import { isItemActive, itemExpense } from '../game/engine.ts';
 import type { GameView } from '../game/useGame.ts';
 import { CategoryTable } from './CategoryTable.tsx';
 import { EntryDetails } from './EntryDetails.tsx';
+import { ItemIcon } from './ItemIcon.tsx';
 import { StatIcon } from './StatIcon.tsx';
 import { RequirementText, ValueCell } from './TaskValues.tsx';
 import { Coins } from './format.tsx';
@@ -38,7 +39,10 @@ function ShopEntry({ id, game, control }: {
         <TableCell role="cell" className="task-action">
             <div className="flex min-w-0 items-center gap-2">
                 {control(inputId, disabled, active)}
-                <label htmlFor={inputId} className="grow whitespace-normal font-medium">{displayName(id)}</label>
+                <label htmlFor={inputId} className="flex grow items-center gap-1.5 whitespace-normal font-medium">
+                    <ItemIcon id={id} />
+                    <span>{displayName(id)}</span>
+                </label>
                 <EntryDetails id={id} className="ml-auto size-8 shrink-0" />
             </div>
         </TableCell>
