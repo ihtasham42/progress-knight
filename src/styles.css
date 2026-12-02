@@ -94,7 +94,9 @@
     }
 
     .dark .task-group-heading {
-        --task-header-background: color-mix(in srgb, var(--task-category-color) 54%, var(--background));
+        --task-header-background: color-mix(in srgb, var(--task-category-color) 28%, var(--card));
+        --task-header-accent: color-mix(in srgb, var(--task-category-color) 78%, var(--foreground));
+        background-image: linear-gradient(to right, var(--task-header-accent) 3px, transparent 3px);
     }
 
     .task-progress-fill {
