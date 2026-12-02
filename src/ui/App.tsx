@@ -10,7 +10,6 @@ import { Settings } from './Settings.tsx';
 import { Shop } from './Shop.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { TaskTable } from './Tables.tsx';
-import { noticesFor, unlockLabels } from './unlockNotices.ts';
 
 const sections = [
     ['Jobs', BriefcaseBusiness],
@@ -34,19 +33,8 @@ function prefersDark() {
 export function App() {
     const game = useGame();
     const [section, setSection] = useState<Section>('Jobs');
-    const [viewedUnlocks, setViewedUnlocks] = useState<readonly RequirementId[]>([]);
     const [dark, setDark] = useState(prefersDark);
-
-    function openJobs() {
-        setSection('Jobs');
-        setViewedUnlocks([]);
-    }
-
-    function openSection(next: Section, unlocks: readonly RequirementId[]) {
-        setSection(next);
-        if (next !== section || unlocks.length > 0) setViewedUnlocks(unlocks);
-        if (unlocks.length > 0) game.acknowledgeUnlocks(new Set(unlocks));
-    }
+    const openJobs = () => setSection('Jobs');
 
     useLayoutEffect(() => {
         document.documentElement.classList.toggle('dark', dark);
@@ -74,33 +62,16 @@ export function App() {
                 <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[18.75rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-4">
                     <nav className="sticky top-0 z-20 flex min-w-0 gap-0.5 rounded-md border bg-card p-1
                         lg:static lg:col-start-2 lg:row-start-1" aria-label="Game sections">
-                        {sections.filter(([, , unlock]) => !unlock || game.state.unlocked[unlock]).map(([label, Icon]) => {
-                            const unlocks = noticesFor(label, game.unseenUnlocks);
-                            return <Button key={label} aria-current={section === label ? 'page' : undefined}
+                        {sections.filter(([, , unlock]) => !unlock || game.state.unlocked[unlock]).map(([label, Icon]) =>
+                            <Button key={label} aria-current={section === label ? 'page' : undefined}
                                 variant={section === label ? 'default' : 'ghost'}
                                 className={'h-12 min-w-0 flex-1 flex-col gap-1 px-1 text-xs sm:h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm' +
                                     (label === 'Settings' ? ' sm:ml-auto' : '')}
-                                onClick={() => openSection(label, unlocks)}>
-                                <span className="relative">
-                                    <Icon aria-hidden="true" />
-                                    {unlocks.length > 0 && <span aria-hidden="true" title={unlockLabels(unlocks)}
-                                        className="absolute -top-1.5 -right-3 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-300 px-0.5 text-[9px] font-bold text-amber-950">
-                                        {unlocks.length > 9 ? '9+' : unlocks.length}
-                                    </span>}
-                                </span>
-                                {label}
-                                {unlocks.length > 0 && <span className="sr-only">{` · ${unlocks.length} new`}</span>}
-                            </Button>;
-                        })}
+                                onClick={() => setSection(label)}><Icon aria-hidden="true" />{label}</Button>)}
                     </nav>
                     <Sidebar game={game} />
                     <main className="min-w-0 lg:col-start-2 lg:row-start-2">
                         <section className="rounded-md border bg-card p-2 sm:p-4" aria-label={section}>
-                            <div role="status">
-                                {viewedUnlocks.length > 0 && <p className="mb-3 text-sm text-amber-800 dark:text-amber-200">
-                                    <strong>Unlocked</strong><span aria-hidden="true"> · </span>{unlockLabels(viewedUnlocks)}
-                                </p>}
-                            </div>
                             {section === 'Jobs' && <TaskTable categories={jobCategories} game={game} />}
                             {section === 'Skills' && <TaskTable categories={skillCategories} game={game} />}
                             {section === 'Shop' && <Shop game={game} />}

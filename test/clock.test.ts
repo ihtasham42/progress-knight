@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClock } from '../src/game/clock.ts';
-import { nextAutoSkill, tick, updateUnlocks, xpRequired } from '../src/game/engine.ts';
+import { nextAutoSkill, tick, updateUnlocks } from '../src/game/engine.ts';
 import { newGame } from '../src/game/state.ts';
-import { exportSave, importSave, serializeSave } from '../src/game/save.ts';
+import { importSave, serializeSave } from '../src/game/save.ts';
 import { createGameSession } from '../src/game/session.ts';
 import { SAVE_KEY } from '../src/game/storage.ts';
 
@@ -74,27 +74,4 @@ test('elapsed progress uses the settings that were active before pause and resum
     elapse(100);
     const next = progress();
     assert.deepEqual(next, tick(tick({ ...paused, settings: { ...paused.settings, paused: false } })));
-});
-
-test('new unlocks can be acknowledged separately and loading a save starts with a clean slate', () => {
-    const state = newGame();
-    state.life.days = 25 * 365 - 1;
-    state.life.coins = 749;
-    state.life.training.Beggar = { level: 9, xp: 0 };
-    state.life.training.Beggar.xp = xpRequired(state, 'Beggar') - 1;
-    const { game, elapse, progress } = fixture(state);
-    assert.deepEqual(game.getSnapshot().unseenUnlocks, []);
-
-    elapse(1000);
-    const saved = progress();
-    assert.deepEqual(game.getSnapshot().unseenUnlocks, ['Shop', 'Rebirth tab', 'Farmer']);
-    game.acknowledgeUnlocks(new Set(['Farmer']));
-    assert.deepEqual(game.getSnapshot().unseenUnlocks, ['Shop', 'Rebirth tab']);
-    elapse(1000);
-    progress();
-    assert.deepEqual(game.getSnapshot().unseenUnlocks, ['Shop', 'Rebirth tab']);
-
-    game.importProgress(exportSave(saved));
-    assert.deepEqual(game.getSnapshot().unseenUnlocks, []);
-    assert(game.getSnapshot().state.unlocked.Farmer);
 });

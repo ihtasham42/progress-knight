@@ -1,4 +1,4 @@
-import { requirementIds, type JobId, type MiscId, type PropertyId, type RequirementId, type SkillId } from './catalog.ts';
+import type { JobId, MiscId, PropertyId, SkillId } from './catalog.ts';
 import { createClock, startBrowserClock } from './clock.ts';
 import { lifespan, nextAutoSkill, rebirth, tick, TICK_MS, updateUnlocks } from './engine.ts';
 import { newGame, type GameState } from './state.ts';
@@ -16,7 +16,6 @@ interface SessionSnapshot {
     automation: Automation;
     saveError: string | undefined;
     lifeRevision: number;
-    unseenUnlocks: readonly RequirementId[];
 }
 
 const defaultAutomation: Automation = { autoPromote: false, autoLearn: false, skippedSkills: [] };
@@ -31,22 +30,14 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
         automation: defaultAutomation,
         saveError: initial.error && 'The browser save could not be loaded. ' + initial.error,
         lifeRevision: 0,
-        unseenUnlocks: [],
     };
     let autoSkill: SkillId | undefined;
     let ticksToScan = ticksPerSecond;
 
     function publish(patch: Partial<SessionSnapshot>) {
         const next = { ...snapshot, ...patch };
-        if (patch.unseenUnlocks === undefined && next.state.unlocked !== snapshot.state.unlocked) {
-            const unlocked = next.state.unlocked;
-            next.unseenUnlocks = [
-                ...snapshot.unseenUnlocks.filter((id) => unlocked[id]),
-                ...requirementIds.filter((id) => unlocked[id] && !snapshot.state.unlocked[id]),
-            ];
-        }
         if (next.state === snapshot.state && next.automation === snapshot.automation && next.saveError === snapshot.saveError &&
-            next.lifeRevision === snapshot.lifeRevision && next.unseenUnlocks === snapshot.unseenUnlocks) return;
+            next.lifeRevision === snapshot.lifeRevision) return;
         snapshot = next;
         for (const listener of listeners) listener();
     }
@@ -102,7 +93,7 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
         clock.reset();
         autoSkill = undefined;
         ticksToScan = ticksPerSecond;
-        publish({ state, automation: defaultAutomation, saveError: undefined, lifeRevision: snapshot.lifeRevision + 1, unseenUnlocks: [] });
+        publish({ state, automation: defaultAutomation, saveError: undefined, lifeRevision: snapshot.lifeRevision + 1 });
     }
 
     return {
@@ -116,9 +107,6 @@ export function createGameSession(storage: SaveStorage, now = () => performance.
             return startBrowserClock(clock, persist, now);
         },
         configure,
-        acknowledgeUnlocks(ids: ReadonlySet<RequirementId>) {
-            publish({ unseenUnlocks: snapshot.unseenUnlocks.filter((id) => !ids.has(id)) });
-        },
         selectJob: (id: JobId) => change((state) => ({ ...state, life: { ...state.life, job: id } })),
         selectSkill: (id: SkillId) => change((state) => ({ ...state, life: { ...state.life, skill: id } })),
         selectProperty: (id: PropertyId) => change((state) => ({ ...state, life: { ...state.life, property: id } })),
