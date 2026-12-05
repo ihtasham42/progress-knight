@@ -1,30 +1,25 @@
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from 'cn';
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { descriptionFor, type TaskId } from '../game/catalog.ts';
 import { TaskIcon } from './TaskIcon.tsx';
 
 interface ProgressBarProps {
     id: TaskId;
     label: string;
-    level: number;
     progress: number;
     active: boolean;
     onClick?: () => void;
 }
 
-export function ProgressBar({ id, label, level, progress, active, onClick }: ProgressBarProps) {
-    const [displayed, setDisplayed] = useState({ id, level, rollover: false });
-    if (displayed.id !== id || displayed.level !== level) {
-        setDisplayed({ id, level, rollover: displayed.id === id && level > displayed.level });
-    }
+export function ProgressBar({ id, label, progress, active, onClick }: ProgressBarProps) {
     const percent = Math.max(0, Math.min(100, progress));
     const fillStyle = { '--fill-ratio': percent / 100 } as CSSProperties;
     const fill = <>
-        <span key={id + ':' + level} data-slot="progress-fill" aria-hidden="true"
+        <span key={id} data-slot="progress-fill" aria-hidden="true"
             className={cn('task-progress-fill absolute inset-0 origin-left',
-                displayed.rollover && 'task-progress-rollover', active ? 'bg-progress-active' : 'bg-progress-fill')}
+                active ? 'bg-progress-active' : 'bg-progress-fill')}
             style={fillStyle} />
         <span className="task-progress-label relative z-1 mx-1 flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-0.5 font-medium">
             <TaskIcon id={id} />

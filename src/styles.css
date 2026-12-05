@@ -111,16 +111,6 @@
         transition: transform var(--progress-tween);
     }
 
-    .task-progress-rollover {
-        animation: progress-rollover var(--progress-tween);
-    }
-
-    @keyframes progress-rollover {
-        from {
-            transform: scaleX(0);
-        }
-    }
-
     .task-progress-label {
         background-color: rgb(0 0 0 / 46%);
         text-shadow: 0 1px 1px rgb(0 0 0 / 75%);
@@ -155,7 +145,6 @@
 
     @media (prefers-reduced-motion: reduce) {
         .task-progress-fill {
-            animation: none;
             transition: none;
         }
     }
