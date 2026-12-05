@@ -76,7 +76,7 @@ export function Sidebar({ game }: { game: GameView }) {
             {(showTasks || showAutomation) && tasks.map(({ id, label, option, control }) => {
                 const { level, xp } = trainingFor(state, id);
                 return <div key={option} className="col-span-2 min-w-0 space-y-1" role="group" aria-label={label}>
-                    {showTasks && <ProgressBar key={game.lifeRevision} id={id} level={level} label={displayName(id) + ' Lv. ' + level}
+                    {showTasks && <ProgressBar key={game.lifeRevision} id={id} label={displayName(id) + ' Lv. ' + level}
                         progress={xp / xpRequired(state, id) * 100} active />}
                     <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
                         <span className="text-muted-foreground">{label}</span>
