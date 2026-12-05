@@ -37,6 +37,16 @@ function originalSave() {
     };
 }
 
+function browserSaves(entries: [string, string][]) {
+    const data = new Map(entries);
+    const storage: SaveStorage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => { data.set(key, value); },
+        removeItem: (key) => { data.delete(key); },
+    };
+    return { data, storage };
+}
+
 test('migrates original exports, preserving progress and dropping static metadata', () => {
     const legacy = originalSave();
     const migrated = importSave(btoa(JSON.stringify(legacy)));
@@ -93,18 +103,82 @@ test('autosave migration keeps the original separate and gives versioned progres
     session.autosave(advanced);
     assert.equal(data.get(LEGACY_KEY), original);
     assert.deepEqual(openSave(storage).initial.state, advanced);
-
-    data.set(SAVE_KEY, '{"version":99}');
-    const recovery = openSave(storage);
-    assert(recovery.initial.source === 'unreadable');
-    assert.match(recovery.initial.error, /unsupported/);
-    assert.equal(recovery.autosave(advanced), false);
-    assert.equal(data.get(SAVE_KEY), '{"version":99}');
-    recovery.replace(advanced);
-    const replacement = data.get(SAVE_KEY);
-    assert(replacement);
-    assert.deepEqual(deserializeSave(replacement), advanced);
+    assert.equal(openSave(storage).getLegacyUpdate(), undefined);
     assert.throws(() => importSave(btoa('{}')), /Invalid save/);
+});
+
+test('backs up malformed and unsupported current saves before restoring a readable classic save', () => {
+    const original = JSON.stringify(originalSave());
+    const expected = deserializeSave(original);
+    for (const unreadable of ['{broken', '{"version":99}']) {
+        const { data, storage } = browserSaves([[SAVE_KEY, unreadable], [LEGACY_KEY, original]]);
+        const recovery = openSave(storage);
+        assert.equal(recovery.initial.source, 'upgrade');
+        assert.equal(recovery.initial.recovered, true);
+        assert.deepEqual(recovery.initial.state, expected);
+        assert(recovery.autosave(expected));
+        assert.deepEqual(openSave(storage).initial.state, expected);
+        assert.equal(openSave(storage).getLegacyUpdate(), undefined);
+        assert.equal(data.get(LEGACY_KEY), original);
+        assert.deepEqual([...data].filter(([key]) => key.startsWith(SAVE_KEY + '.backup.')).map(([, text]) => text), [unreadable]);
+    }
+});
+
+test('preserves unreadable progress when no classic save or backup storage is available', () => {
+    const original = JSON.stringify(originalSave());
+    const invalid = '{"version":99}';
+    const { data, storage } = browserSaves([[SAVE_KEY, invalid], [LEGACY_KEY, '{broken']]);
+    const unreadable = openSave(storage);
+    assert.equal(unreadable.initial.source, 'unreadable');
+    assert.match(unreadable.initial.error ?? '', /unsupported/);
+    assert.equal(unreadable.autosave(newGame()), false);
+    data.set(LEGACY_KEY, original);
+    const recovery = openSave({ ...storage, setItem: () => { throw new Error('Storage quota'); } });
+    assert.equal(recovery.initial.source, 'upgrade');
+    assert.throws(() => recovery.autosave(deserializeSave(original)), /Storage quota/);
+    assert.equal(data.get(SAVE_KEY), invalid);
+    assert.equal(data.get(LEGACY_KEY), original);
+});
+
+test('detects classic tab updates across reloads and preserves both saves through either choice', () => {
+    const raw = originalSave();
+    const { data, storage } = browserSaves([[LEGACY_KEY, JSON.stringify(raw)]]);
+    const initial = openSave(storage);
+    assert(initial.initial.state);
+    const current = { ...initial.initial.state, life: { ...initial.initial.state.life, coins: 400000 } };
+    initial.autosave(current);
+    data.set(LEGACY_KEY, JSON.stringify({ ...raw, coins: 250000 }));
+    assert.equal(initial.getLegacyUpdate()?.state.life.coins, 250000);
+    const reloaded = openSave(storage);
+    assert.deepEqual(reloaded.initial.state, current);
+    const choice = reloaded.getLegacyUpdate();
+    assert(choice);
+    reloaded.resolveLegacyUpdate(choice, current);
+    assert.equal(openSave(storage).getLegacyUpdate(), undefined);
+    assert.equal(deserializeSave(storage.getItem(LEGACY_KEY)!).life.coins, 250000);
+
+    data.set(LEGACY_KEY, JSON.stringify({ ...raw, coins: 300000 }));
+    const newChoice = reloaded.getLegacyUpdate();
+    assert(newChoice);
+    data.set(LEGACY_KEY, JSON.stringify({ ...raw, coins: 350000 }));
+    assert.throws(() => reloaded.resolveLegacyUpdate(newChoice, newChoice.state, current), /changed again/);
+    const latest = reloaded.getLegacyUpdate();
+    assert(latest);
+    reloaded.resolveLegacyUpdate(latest, latest.state, current);
+    assert.equal(openSave(storage).initial.state?.life.coins, 350000);
+    assert.equal(openSave(storage).getLegacyUpdate(), undefined);
+    const backup = [...data].find(([key]) => key.startsWith(SAVE_KEY + '.backup.'));
+    assert(backup);
+    assert.deepEqual(deserializeSave(backup[1]), current);
+});
+
+test('offers a classic save alongside a current save that predates tracking', () => {
+    const current = newGame();
+    const original = JSON.stringify(originalSave());
+    const { storage } = browserSaves([[SAVE_KEY, serializeSave(current)], [LEGACY_KEY, original]]);
+    const saves = openSave(storage);
+    assert.deepEqual(saves.initial.state, current);
+    assert.deepEqual(saves.getLegacyUpdate()?.state, deserializeSave(original));
 });
 
 test('ticks retain job and skill XP, promotion, shop expense and bankruptcy order', () => {
@@ -154,7 +228,7 @@ test('both rebirths preserve their intended unlocks and rewards', () => {
     assert(second.unlocked['Dark magic']);
 });
 
-test('unchanged saves are skipped and another tab’s progress is preserved', () => {
+test('unchanged saves are skipped and another tabâ€™s progress is preserved', () => {
     const state = newGame();
     const data = new Map([[SAVE_KEY, serializeSave(state)]]);
     let writes = 0;

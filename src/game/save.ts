@@ -165,13 +165,15 @@ export function migrateSave(raw: unknown): GameState {
     }
 }
 
-export function serializeSave(state: GameState) {
-    return JSON.stringify({ version: SAVE_VERSION, progress: state });
+export function serializeSave(state: GameState, legacyFingerprint?: string) {
+    return JSON.stringify({ version: SAVE_VERSION, progress: state, legacyFingerprint });
 }
 
 export function readSave(text: string) {
     const data: unknown = JSON.parse(text);
-    return { state: migrateSave(data), needsUpgrade: record(data) && data.version !== SAVE_VERSION };
+    const versioned = record(data) && data.version === SAVE_VERSION;
+    const legacyFingerprint = versioned && typeof data.legacyFingerprint === 'string' ? data.legacyFingerprint : undefined;
+    return { state: migrateSave(data), needsUpgrade: !versioned, legacyFingerprint };
 }
 
 export function deserializeSave(text: string) {

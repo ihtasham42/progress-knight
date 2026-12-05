@@ -4,6 +4,7 @@ import { BookOpen, BriefcaseBusiness, Gem, Settings2, Store } from 'lucide-react
 import { useLayoutEffect, useState } from 'react';
 import helmet from '../assets/knight-helmet.png';
 import { jobCategories, skillCategories, type RequirementId } from '../game/catalog.ts';
+import { ageInYears } from '../game/engine.ts';
 import { useGame } from '../game/useGame.ts';
 import { Amulet } from './Amulet.tsx';
 import { Settings } from './Settings.tsx';
@@ -59,6 +60,24 @@ export function App() {
                 {game.saveError && <p className="mb-3 w-fit rounded-md border border-destructive p-2 text-destructive" role="alert">
                     {game.saveError}
                 </p>}
+                {game.saveNotice && <p className="mb-3 rounded-md border bg-card p-3 text-sm" role="status">{game.saveNotice}</p>}
+                {game.legacyUpdate && <section className="mb-3 space-y-2 rounded-md border bg-card p-3 text-sm"
+                    aria-labelledby="classic-save-heading">
+                    <h2 id="classic-save-heading" className="font-semibold">Classic save available</h2>
+                    <p>Close any tabs running the classic game, then choose which progress to continue.</p>
+                    <dl className="flex flex-wrap gap-x-5 gap-y-1 tabular-nums">
+                        <div><dt className="text-muted-foreground">Current game</dt>
+                            <dd>Age {ageInYears(game.state.life.days)} · {game.state.legacy.evil.toFixed(1)} evil</dd></div>
+                        <div><dt className="text-muted-foreground">Classic save</dt>
+                            <dd>Age {ageInYears(game.legacyUpdate.state.life.days)} · {game.legacyUpdate.state.legacy.evil.toFixed(1)} evil</dd></div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" onClick={() => game.resolveLegacyUpdate(false)}>Keep current game</Button>
+                        <Button variant="outline" onClick={() => {
+                            if (game.resolveLegacyUpdate(true)) openJobs();
+                        }}>Restore classic save</Button>
+                    </div>
+                </section>}
                 <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[18.75rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-4">
                     <nav className="sticky top-0 z-20 flex min-w-0 gap-0.5 rounded-md border bg-card p-1
                         lg:static lg:col-start-2 lg:row-start-1" aria-label="Game sections">

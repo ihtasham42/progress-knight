@@ -158,7 +158,7 @@ export function tick(previous: GameState, { autoPromote = false, autoLearn = fal
     const state: GameState = { ...previous, life: { ...previous.life, training: { ...previous.life.training } } };
     state.life.days = Math.min(state.life.days + speed(state) / updatesPerSecond, lifespan(state));
     if (autoPromote) state.life.job = nextJob(state);
-    if (autoLearn && autoSkill) state.life.skill = autoSkill;
+    if (autoLearn && autoSkill && meetsRequirement(state, autoSkill)) state.life.skill = autoSkill;
 
     train(state, state.life.job, speed(state));
     state.life.coins += income(state) * speed(state) / updatesPerSecond;
