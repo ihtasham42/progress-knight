@@ -49,8 +49,10 @@ function upgradeLegacy(raw: Record<string, unknown>) {
     }
     const unlocked: Record<string, true> = {};
     for (const id of requirementIds) {
-        const old = legacyEntry(raw.requirements, id);
-        if (record(old) && old.type === requirements[id]?.type && old.completed === true) unlocked[id] = true;
+        const old = legacyEntry(raw.requirements, id) ?? (id === 'Rebirth tab' ? raw.requirements.Behelit : undefined);
+        if (!record(old) || old.completed !== true) continue;
+        const usedEvilForTimeWarping = old.type === 'evil' && (id === 'Time warping' || id === 'Time warping info');
+        if (old.type === requirements[id]?.type || usedEvilForTimeWarping) unlocked[id] = true;
     }
 
     return {
