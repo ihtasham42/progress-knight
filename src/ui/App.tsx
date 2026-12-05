@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { BookOpen, BriefcaseBusiness, Gem, Settings2, Store } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import helmet from '../assets/knight-helmet.png';
 import { jobCategories, skillCategories, type RequirementId } from '../game/catalog.ts';
-import { ageInYears } from '../game/engine.ts';
+import { ageInYears, lifespan } from '../game/engine.ts';
 import { useGame } from '../game/useGame.ts';
 import { Amulet } from './Amulet.tsx';
 import { Settings } from './Settings.tsx';
@@ -36,10 +36,19 @@ export function App() {
     const [section, setSection] = useState<Section>('Jobs');
     const [dark, setDark] = useState(prefersDark);
     const openJobs = () => setSection('Jobs');
+    const { days } = game.state.life;
+    const age = ageInYears(days);
+    const lifespanReached = days >= lifespan(game.state);
 
     useLayoutEffect(() => {
         document.documentElement.classList.toggle('dark', dark);
     }, [dark]);
+
+    useEffect(() => {
+        document.title = lifespanReached
+            ? `💀 Lifespan reached at age ${age} | Progress Knight`
+            : `Age ${age} | Progress Knight`;
+    }, [age, lifespanReached]);
 
     function setTheme(next: boolean) {
         setDark(next);
@@ -53,8 +62,8 @@ export function App() {
     return (
         <TooltipProvider delayDuration={250}>
             <div className="mx-auto max-w-312 px-3 pb-4 sm:px-4">
-                <h1 className="my-3 flex items-center gap-2 text-3xl font-medium tracking-tight sm:my-4 sm:gap-3 sm:text-4xl">
-                    <img src={helmet} alt="" width="36" height="36" className="size-9 shrink-0 object-contain sm:size-11" />
+                <h1 className="my-3 flex items-center gap-1.5 text-3xl font-medium tracking-tight sm:my-4 sm:gap-2.5 sm:text-4xl">
+                    <img src={helmet} alt="" width="40" height="36" className="h-9 w-10 shrink-0 object-fill sm:h-11 sm:w-12" />
                     Progress Knight
                 </h1>
                 {game.saveError && <p className="mb-3 w-fit rounded-md border border-destructive p-2 text-destructive" role="alert">
