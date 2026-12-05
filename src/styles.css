@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@property --age-days {
+@property --fill-position {
     syntax: "<number>";
     inherits: false;
     initial-value: 0;
@@ -111,13 +111,10 @@
         transition: transform var(--progress-tween);
     }
 
-    .task-progress-rollover {
-        animation: progress-rollover var(--progress-tween);
-    }
-
-    @keyframes progress-rollover {
-        from {
-            transform: scaleX(0);
+    @supports (transform: scaleX(mod(1.25, 1))) {
+        .task-progress-fill {
+            transform: scaleX(mod(var(--fill-position), 1));
+            transition: --fill-position var(--progress-tween);
         }
     }
 
@@ -130,32 +127,8 @@
         filter: drop-shadow(0 1px 1px rgb(0 0 0 / 85%));
     }
 
-    .age-counter {
-        display: none;
-    }
-
-    @supports (counter-reset: age round(down, 1.5, 1) day round(down, mod(5, 2), 1)) {
-        @media (prefers-reduced-motion: no-preference) {
-            .age-counter-value {
-                @apply sr-only;
-            }
-
-            .age-counter {
-                display: inline;
-                counter-reset: age round(down, calc(var(--age-days) / var(--days-per-year)), 1)
-                    day round(down, mod(var(--age-days), var(--days-per-year)), 1);
-                transition: --age-days var(--progress-tween);
-            }
-
-            .age-counter::after {
-                content: "Age " counter(age) " Day " counter(day);
-            }
-        }
-    }
-
     @media (prefers-reduced-motion: reduce) {
         .task-progress-fill {
-            animation: none;
             transition: none;
         }
     }
