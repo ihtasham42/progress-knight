@@ -147,7 +147,7 @@
                 display: inline;
                 counter-reset: age round(down, calc(var(--age-days) / var(--days-per-year)), 1)
                     day round(down, mod(var(--age-days), var(--days-per-year)), 1);
-                transition: --age-days var(--progress-tween);
+                transition: --age-days 1s linear;
             }
 
             .age-counter::after {
