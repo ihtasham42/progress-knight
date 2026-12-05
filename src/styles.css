@@ -3,12 +3,6 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@property --age-days {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 0;
-}
-
 @property --fill-position {
     syntax: "<number>";
     inherits: false;
@@ -131,29 +125,6 @@
 
     .task-progress-label svg {
         filter: drop-shadow(0 1px 1px rgb(0 0 0 / 85%));
-    }
-
-    .age-counter {
-        display: none;
-    }
-
-    @supports (counter-reset: age round(down, 1.5, 1) day round(down, mod(5, 2), 1)) {
-        @media (prefers-reduced-motion: no-preference) {
-            .age-counter-value {
-                @apply sr-only;
-            }
-
-            .age-counter {
-                display: inline;
-                counter-reset: age round(down, calc(var(--age-days) / var(--days-per-year)), 1)
-                    day round(down, mod(var(--age-days), var(--days-per-year)), 1);
-                transition: --age-days 1s linear;
-            }
-
-            .age-counter::after {
-                content: "Age " counter(age) " Day " counter(day);
-            }
-        }
     }
 
     @media (prefers-reduced-motion: reduce) {
