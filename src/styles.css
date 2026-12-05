@@ -9,6 +9,12 @@
     initial-value: 0;
 }
 
+@property --fill-position {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -109,6 +115,13 @@
     .task-progress-fill {
         transform: scaleX(var(--fill-ratio));
         transition: transform var(--progress-tween);
+    }
+
+    @supports (transform: scaleX(mod(1.25, 1))) {
+        .task-progress-fill {
+            transform: scaleX(mod(var(--fill-position), 1));
+            transition: --fill-position var(--progress-tween);
+        }
     }
 
     .task-progress-label {

@@ -48,7 +48,7 @@ function TaskRow({ id, game, showMax, showSkip }: {
     return (
         <TableRow role="row" className="task-entry">
             <TableCell role="cell" className="task-action">
-                <ProgressBar label={name} progress={xp / required * 100} active={id === current}
+                <ProgressBar key={game.lifeRevision} label={name} level={level} progress={xp / required * 100} active={id === current}
                     id={id} onClick={() => job ? game.selectJob(id) : game.selectSkill(id)} />
             </TableCell>
             <ValueCell label={columns.level}>{level}</ValueCell>
