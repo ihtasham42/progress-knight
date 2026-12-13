@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { BookOpen, BriefcaseBusiness, Gem, Settings2, Store } from 'lucide-react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import helmet from '../assets/knight-helmet.png';
 import { jobCategories, skillCategories, type RequirementId } from '../game/catalog.ts';
-import { ageInYears, lifespan } from '../game/engine.ts';
+import { ageInYears } from '../game/engine.ts';
 import { useGame } from '../game/useGame.ts';
 import { Amulet } from './Amulet.tsx';
 import { Settings } from './Settings.tsx';
@@ -36,19 +36,10 @@ export function App() {
     const [section, setSection] = useState<Section>('Jobs');
     const [dark, setDark] = useState(prefersDark);
     const openJobs = () => setSection('Jobs');
-    const { days } = game.state.life;
-    const age = ageInYears(days);
-    const lifespanReached = days >= lifespan(game.state);
 
     useLayoutEffect(() => {
         document.documentElement.classList.toggle('dark', dark);
     }, [dark]);
-
-    useEffect(() => {
-        document.title = lifespanReached
-            ? `💀 Lifespan reached at age ${age} | Progress Knight`
-            : `Age ${age} | Progress Knight`;
-    }, [age, lifespanReached]);
 
     function setTheme(next: boolean) {
         setDark(next);
@@ -87,7 +78,7 @@ export function App() {
                         }}>Restore classic save</Button>
                     </div>
                 </section>}
-                <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[18.75rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-4">
+                <div data-nosnippet="" className="grid min-w-0 items-start gap-3 lg:grid-cols-[18.75rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-4">
                     <nav className="sticky top-0 z-20 flex min-w-0 gap-0.5 rounded-md border bg-card p-1
                         lg:static lg:col-start-2 lg:row-start-1" aria-label="Game sections">
                         {sections.filter(([, , unlock]) => !unlock || game.state.unlocked[unlock]).map(([label, Icon]) =>
